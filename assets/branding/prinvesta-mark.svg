@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Prinvesta">
+  <defs>
+    <linearGradient id="prinvesta-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#203855"/>
+      <stop offset="1" stop-color="#3159CE"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="140" fill="url(#prinvesta-bg)"/>
+  <path d="M154 399V123h117c72 0 108 31 108 72 0 46-36 76-108 76H154"
+        fill="none" stroke="#FFFFFF" stroke-width="44"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 287l56-52 36 26 67-82"
+        fill="none" stroke="#5EE0B0" stroke-width="32"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M369 179h46v46"
+        fill="none" stroke="#5EE0B0" stroke-width="32"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

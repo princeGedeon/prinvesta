@@ -1,0 +1,258 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/app_theme.dart';
+import '../../controllers/finance_controller.dart';
+import '../../models/finance_data.dart';
+
+class FinanceBody extends ConsumerWidget {
+  const FinanceBody({required this.builder, super.key});
+  final Widget Function(BuildContext, WidgetRef, FinanceData, DateTime) builder;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(financeControllerProvider)
+      .when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 40,
+                  color: AppColors.danger,
+                ),
+                const SizedBox(height: 12),
+                const Text('Impossible de charger votre espace.'),
+                SelectableText(e.toString()),
+                TextButton(
+                  onPressed: () => ref.invalidate(financeControllerProvider),
+                  child: const Text('Réessayer'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        data: (data) => data == null
+            ? const SizedBox.shrink()
+            : builder(context, ref, data, ref.watch(selectedMonthProvider)),
+      );
+}
+
+class PageContent extends StatelessWidget {
+  const PageContent({required this.children, super.key});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 700 ? 16 : 28),
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1450),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 22,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+class PageHeading extends StatelessWidget {
+  const PageHeading(this.title, this.subtitle, {this.action, super.key});
+  final String title, subtitle;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 16,
+    runSpacing: 12,
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 650),
+            child: Text(
+              subtitle,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+      if (action != null) action!,
+    ],
+  );
+}
+
+class Surface extends StatelessWidget {
+  const Surface({
+    required this.child,
+    this.padding = const EdgeInsets.all(22),
+    super.key,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(padding: padding, child: child),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState(
+    this.title,
+    this.description, {
+    this.action,
+    this.icon = Icons.account_balance_wallet_outlined,
+    super.key,
+  });
+  final String title, description;
+  final Widget? action;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Surface(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 30),
+      child: Column(
+        children: [
+          Icon(icon, size: 40, color: AppColors.blue),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+          ),
+          if (action != null) ...[const SizedBox(height: 20), action!],
+        ],
+      ),
+    ),
+  );
+}
+
+class InfoBanner extends StatelessWidget {
+  const InfoBanner(this.text, {this.warning = false, super.key});
+  final String text;
+  final bool warning;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: warning ? const Color(0xFFFFF3DB) : const Color(0xFFEAF0FF),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          warning ? Icons.warning_amber : Icons.info_outline,
+          size: 20,
+          color: warning ? AppColors.amber : AppColors.blue,
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+Future<void> perform(
+  BuildContext context,
+  Future<void> Function() action, {
+  String? success,
+}) async {
+  try {
+    await action();
+    if (context.mounted && success != null)
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(success)));
+  } catch (e) {
+    if (context.mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('FormatException: ', '')),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+  }
+}
+
+Future<bool> confirm(BuildContext context, String title, String body) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+class Metric extends StatelessWidget {
+  const Metric(
+    this.label,
+    this.value, {
+    this.detail,
+    this.color = AppColors.ink,
+    super.key,
+  });
+  final String label, value;
+  final String? detail;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 230,
+    child: Surface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
+                color: color,
+                letterSpacing: -.7,
+              ),
+            ),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              detail!,
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}

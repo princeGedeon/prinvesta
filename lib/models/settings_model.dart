@@ -1,0 +1,97 @@
+class TitheRule {
+  const TitheRule({required this.from, required this.basisPoints});
+  final DateTime from;
+
+  /// 1000 points de base = 10 %, sans calcul monétaire en virgule flottante.
+  final int basisPoints;
+  Map<String, dynamic> toJson() => {
+    'from': from.toIso8601String(),
+    'basisPoints': basisPoints,
+  };
+  factory TitheRule.fromJson(Map<String, dynamic> j) =>
+      TitheRule(from: DateTime.parse(j['from']), basisPoints: j['basisPoints']);
+}
+
+class SettingsModel {
+  const SettingsModel({
+    required this.startDate,
+    this.titheRules = const [],
+    this.openingDonationDue = 0,
+    this.carryDonations = true,
+    this.notificationsEnabled = false,
+    this.reminderDay = 5,
+    this.reminderHour = 19,
+    this.leadDays = 2,
+    this.alertPercent = 80,
+    this.dailyReminder = false,
+    this.needsPercent = 50,
+    this.wantsPercent = 20,
+    this.savingsPercent = 20,
+    this.donationsPercent = 10,
+    this.eurRate = 655.957,
+    this.usdRate = 600,
+    this.snoozedUntil = const {},
+  });
+  final DateTime startDate;
+  final List<TitheRule> titheRules;
+  final int openingDonationDue,
+      reminderDay,
+      reminderHour,
+      leadDays,
+      alertPercent;
+  final int needsPercent, wantsPercent, savingsPercent, donationsPercent;
+  final bool carryDonations, notificationsEnabled, dailyReminder;
+
+  /// Valeur en FCFA d'une unité de devise étrangère.
+  final double eurRate, usdRate;
+  final Map<String, String> snoozedUntil;
+  int rateAt(DateTime date) {
+    var rate = 0;
+    final rules = [...titheRules]..sort((a, b) => a.from.compareTo(b.from));
+    for (final rule in rules) {
+      if (!rule.from.isAfter(date)) rate = rule.basisPoints;
+    }
+    return rate;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'startDate': startDate.toIso8601String(),
+    'titheRules': titheRules.map((e) => e.toJson()).toList(),
+    'openingDonationDue': openingDonationDue,
+    'carryDonations': carryDonations,
+    'notificationsEnabled': notificationsEnabled,
+    'reminderDay': reminderDay,
+    'reminderHour': reminderHour,
+    'leadDays': leadDays,
+    'alertPercent': alertPercent,
+    'dailyReminder': dailyReminder,
+    'needsPercent': needsPercent,
+    'wantsPercent': wantsPercent,
+    'savingsPercent': savingsPercent,
+    'donationsPercent': donationsPercent,
+    'eurRate': eurRate,
+    'usdRate': usdRate,
+    'snoozedUntil': snoozedUntil,
+  };
+  factory SettingsModel.fromJson(Map<String, dynamic> j) => SettingsModel(
+    startDate: DateTime.parse(j['startDate']),
+    titheRules: (j['titheRules'] as List)
+        .map((e) => TitheRule.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    openingDonationDue: j['openingDonationDue'],
+    carryDonations: j['carryDonations'],
+    notificationsEnabled: j['notificationsEnabled'],
+    reminderDay: j['reminderDay'],
+    reminderHour: j['reminderHour'],
+    leadDays: j['leadDays'],
+    alertPercent: j['alertPercent'],
+    dailyReminder: j['dailyReminder'],
+    needsPercent: j['needsPercent'] ?? 50,
+    wantsPercent: j['wantsPercent'] ?? 20,
+    savingsPercent: j['savingsPercent'] ?? 20,
+    donationsPercent: j['donationsPercent'] ?? 10,
+    eurRate: (j['eurRate'] as num?)?.toDouble() ?? 655.957,
+    usdRate: (j['usdRate'] as num?)?.toDouble() ?? 600,
+    snoozedUntil: Map<String, String>.from(j['snoozedUntil'] ?? {}),
+  );
+}

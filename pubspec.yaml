@@ -1,0 +1,65 @@
+name: prinvesta
+description: "Prinvesta : finances personnelles privées, budgets, engagements et comptes multi-devises."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  archive: ^3.6.1
+  cryptography: ^2.9.0
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  excel: ^4.0.6
+  file_picker: ^13.4.1
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^23.0.4
+  flutter_riverpod: ^3.5.0
+  flutter_timezone: ^5.1.1
+  go_router: ^18.1.5
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  pdf: ^3.12.0
+  timezone: ^0.11.2
+  uuid: ^4.6.0
+  xml: ^6.6.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
+  inno_bundle: ^0.12.0
+  msix: ^3.18.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/branding/
+
+inno_bundle:
+  id: 550e8400-e29b-41d4-a716-446655440000 # Sera généré automatiquement au 1er lancement si absent
+  publisher: Prince Gedeon GUEDJE
+  name: Prinvesta # Nom affiché lors de l'installation
+  installer_icon: windows/runner/resources/app_icon.ico
+  languages:
+    - french
+    - english
+
+msix_config:
+  display_name: Prinvesta
+  publisher_display_name: Prince Gedeon GUEDJE
+  identity_name: PrinceGedeon.Prinvesta
+  publisher: "CN=Prince Gedeon GUEDJE"
+  logo_path: assets/branding/prinvesta-mark.png
+  trim_logo: false
+  description: "Prinvesta - finances personnelles privées, budgets et comptes multi-devises."
+  msix_version: 0.1.0.0
+  architecture: x64
+  languages: fr-FR, en-US
+  output_name: Prinvesta-0.1.0-x64
