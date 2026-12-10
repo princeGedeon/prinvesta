@@ -5,6 +5,9 @@ import 'package:uuid/uuid.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
+import '../widgets/category_picker.dart';
+import '../widgets/category_visuals.dart';
 import '../widgets/page_widgets.dart';
 
 Future<void> showTransactionEditor(
@@ -189,6 +192,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   Widget build(BuildContext context) {
     final data = ref.watch(financeControllerProvider).value;
     if (data == null) return const SizedBox.shrink();
+    final mobile = MediaQuery.sizeOf(context).width < 700;
     final category = data.category(_categoryId), contracts = _contracts(data);
     final isMove = [
       OperationType.savings,
@@ -215,14 +219,24 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
+        insetPadding: mobile ? EdgeInsets.zero : null,
+        shape: mobile ? const RoundedRectangleBorder() : null,
+        titlePadding: mobile ? const EdgeInsets.fromLTRB(20, 20, 20, 8) : null,
+        contentPadding: mobile
+            ? const EdgeInsets.symmetric(horizontal: 20)
+            : null,
+        actionsPadding: mobile
+            ? const EdgeInsets.fromLTRB(20, 4, 20, 16)
+            : null,
         title: Text(
           widget.transaction == null
               ? 'Nouvelle opération'
               : 'Modifier l’opération',
         ),
         content: SizedBox(
-          width: 610,
+          width: mobile ? double.maxFinite : 610,
           child: SingleChildScrollView(
+            padding: mobile ? const EdgeInsets.only(bottom: 12) : null,
             child: Form(
               key: _form,
               child: Column(
@@ -252,28 +266,45 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       child: Text(shortDate(_date)),
                     ),
                   ),
-                  DropdownButtonFormField<String>(
-                    initialValue: _categoryId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Catégorie'),
-                    items: data.categories
-                        .where((c) => !c.archived || c.id == _categoryId)
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c.id,
+                  InkWell(
+                    onTap: _busy
+                        ? null
+                        : () async {
+                            final selected = await showCategoryPicker(
+                              context,
+                              data,
+                              title: 'Choisir une rubrique',
+                            );
+                            if (selected != null) {
+                              setState(() {
+                                _categoryId = selected.id;
+                                _adapt(data);
+                              });
+                            }
+                          },
+                    borderRadius: BorderRadius.circular(4),
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Rubrique',
+                        suffixIcon: Icon(Icons.expand_more, size: 20),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            categoryVisual(category).icon,
+                            size: 19,
+                            color: categoryVisual(category).color,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
                             child: Text(
-                              c.name,
+                              category.name,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: _busy
-                        ? null
-                        : (v) => setState(() {
-                            _categoryId = v!;
-                            _adapt(data);
-                          }),
+                        ],
+                      ),
+                    ),
                   ),
                   TextFormField(
                     controller: _amount,
@@ -401,7 +432,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     ),
                   if (category.type.consumption && budget > 0)
                     InfoBanner(
-                      'Enveloppe : ${money(budget)}. Déjà utilisé : ${money(spent)}. Reste après cette opération : ${money(budget - spent - amountBase)}.',
+                      'Enveloppe : ${moneyBase(data, budget)}. Déjà utilisé : ${moneyBase(data, spent)}. Reste après cette opération : ${moneyBase(data, budget - spent - amountBase)}.',
                       warning: spent + amountBase > budget,
                     ),
                   if (category.type.consumption &&
@@ -417,7 +448,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     }, (v) => _eligible = v),
                     InfoBanner(
                       (_boolean(_eligible) ?? category.titheEligible)
-                          ? 'À réserver pour les dons : ${money((amountBase * data.settings.rateAt(_date) + 5000) ~/ 10000)}. Aucun paiement ne sera créé.'
+                          ? 'À réserver pour les dons : ${moneyBase(data, (amountBase * data.settings.rateAt(_date) + 5000) ~/ 10000)}. Aucun paiement ne sera créé.'
                           : 'Ce revenu ne crée pas de réserve de dons.',
                     ),
                   ],
@@ -435,48 +466,10 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       ])
                         v: v,
                     }, (v) => _help = v),
-                  _choice('Moyen de paiement', _payment, {
-                    for (final v in {
-                      'Carte bancaire',
-                      'Virement',
-                      'Prélèvement automatique',
-                      'Espèces',
-                      'Chèque',
-                      'Mobile Money',
-                      'Orange Money',
-                      'MTN MoMo',
-                      'Moov Money',
-                      'Wave',
-                      'Autre',
-                      _payment,
-                    })
-                      v: v,
-                  }, (v) => _payment = v),
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: const Text('Classification et commentaire'),
-                    children: [
-                      _choice('Priorité', _essential, {
-                        'default': 'Selon la catégorie',
-                        'yes': 'Essentiel',
-                        'no': 'Facultatif',
-                      }, (v) => _essential = v),
-                      const SizedBox(height: 14),
-                      _choice('Nature', _fixed, {
-                        'default': 'Selon la catégorie',
-                        'yes': 'Fixe',
-                        'no': 'Variable / exceptionnel',
-                      }, (v) => _fixed = v),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _note,
-                        maxLines: 3,
-                        maxLength: 2000,
-                        decoration: const InputDecoration(
-                          labelText: 'Commentaire facultatif',
-                        ),
-                      ),
-                    ],
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _openOptions(context, data),
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: const Text('Options : paiement, note, classement'),
                   ),
                   if (_error != null) InfoBanner(_error!, warning: true),
                 ],
@@ -496,6 +489,83 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         ],
       ),
     );
+  }
+
+  Future<void> _openOptions(BuildContext context, FinanceData data) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              0,
+              20,
+              MediaQuery.viewInsetsOf(context).bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  Text(
+                    'Options de l’opération',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const Text(
+                    'Facultatif. Ces détails servent aux statistiques et aux rappels.',
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                  ),
+                  _choice('Moyen de paiement', _payment, {
+                    for (final v in {
+                      'Carte bancaire',
+                      'Virement',
+                      'Prélèvement automatique',
+                      'Espèces',
+                      'Chèque',
+                      'Mobile Money',
+                      'Orange Money',
+                      'MTN MoMo',
+                      'Moov Money',
+                      'Wave',
+                      'Autre',
+                      _payment,
+                    })
+                      v: v,
+                  }, (v) => setSheetState(() => _payment = v)),
+                  _choice('Priorité', _essential, {
+                    'default': 'Selon la catégorie',
+                    'yes': 'Essentiel',
+                    'no': 'Facultatif',
+                  }, (v) => setSheetState(() => _essential = v)),
+                  _choice('Nature', _fixed, {
+                    'default': 'Selon la catégorie',
+                    'yes': 'Fixe',
+                    'no': 'Variable / exceptionnel',
+                  }, (v) => setSheetState(() => _fixed = v)),
+                  TextField(
+                    controller: _note,
+                    maxLines: 3,
+                    maxLength: 2000,
+                    decoration: const InputDecoration(
+                      labelText: 'Commentaire facultatif',
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Terminé'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   Widget _choice(

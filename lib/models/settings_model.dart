@@ -1,3 +1,5 @@
+import 'enums.dart';
+
 class TitheRule {
   const TitheRule({required this.from, required this.basisPoints});
   final DateTime from;
@@ -30,6 +32,7 @@ class SettingsModel {
     this.donationsPercent = 10,
     this.eurRate = 655.957,
     this.usdRate = 600,
+    this.defaultCurrency = Currency.eur,
     this.snoozedUntil = const {},
   });
   final DateTime startDate;
@@ -44,6 +47,12 @@ class SettingsModel {
 
   /// Valeur en FCFA d'une unité de devise étrangère.
   final double eurRate, usdRate;
+
+  /// Devise utilisée pour les nouveaux comptes et l'affichage des totaux.
+  ///
+  /// Les montants internes restent conservés dans l'unité de référence
+  /// historique (FCFA) afin de ne pas réinterpréter les profils existants.
+  final Currency defaultCurrency;
   final Map<String, String> snoozedUntil;
   int rateAt(DateTime date) {
     var rate = 0;
@@ -71,6 +80,7 @@ class SettingsModel {
     'donationsPercent': donationsPercent,
     'eurRate': eurRate,
     'usdRate': usdRate,
+    'defaultCurrency': defaultCurrency.code,
     'snoozedUntil': snoozedUntil,
   };
   factory SettingsModel.fromJson(Map<String, dynamic> j) => SettingsModel(
@@ -92,6 +102,9 @@ class SettingsModel {
     donationsPercent: j['donationsPercent'] ?? 10,
     eurRate: (j['eurRate'] as num?)?.toDouble() ?? 655.957,
     usdRate: (j['usdRate'] as num?)?.toDouble() ?? 600,
+    defaultCurrency: j['defaultCurrency'] == null
+        ? Currency.eur
+        : Currency.fromCode(j['defaultCurrency'] as String?),
     snoozedUntil: Map<String, String>.from(j['snoozedUntil'] ?? {}),
   );
 }

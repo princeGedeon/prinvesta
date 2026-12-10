@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
@@ -8,7 +9,11 @@ import '../../controllers/finance_controller.dart';
 import '../../controllers/reminder_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
+import '../transactions/transaction_details.dart';
 import '../transactions/transaction_editor.dart';
+import '../widgets/category_picker.dart';
+import '../widgets/currency_switcher.dart';
 import '../widgets/page_widgets.dart';
 
 class DashboardView extends StatelessWidget {
@@ -21,6 +26,15 @@ class DashboardView extends StatelessWidget {
       final upcoming = ref.watch(remindersProvider).take(4).toList();
       final recent = finance.inMonth(data, month).toList()
         ..sort((a, b) => b.date.compareTo(a.date));
+      if (MediaQuery.sizeOf(context).width < 700) {
+        return _MobileDashboard(
+          data: data,
+          month: month,
+          summary: summary,
+          recent: recent,
+          ref: ref,
+        );
+      }
       final budgetedIncome = data.budgets
           .where(
             (b) =>
@@ -40,11 +54,31 @@ class DashboardView extends StatelessWidget {
         children: [
           PageHeading(
             'Mon tableau de bord',
-            'Chaque montant a une destination. Voici ce qui est réellement disponible, toutes devises converties en FCFA.',
-            action: FilledButton.icon(
-              onPressed: () => showTransactionEditor(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Nouvelle opération'),
+            'Chaque montant a une destination. Voici ce qui est réellement disponible, toutes devises converties en ${data.settings.defaultCurrency.label}.',
+            action: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                CurrencySwitcher(data: data, compact: true),
+                FilledButton.icon(
+                  onPressed: () async {
+                    final selected = await showCategoryPicker(
+                      context,
+                      data,
+                      title: 'Que voulez-vous ajouter ?',
+                    );
+                    if (selected != null && context.mounted) {
+                      await showTransactionEditor(
+                        context,
+                        categoryId: selected.id,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nouvelle opération'),
+                ),
+              ],
             ),
           ),
           if (data.transactions.isEmpty)
@@ -87,7 +121,7 @@ class DashboardView extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        money(summary.available),
+                        moneyBase(data, summary.available),
                         style: TextStyle(
                           fontSize: 46,
                           letterSpacing: -1.6,
@@ -105,8 +139,14 @@ class DashboardView extends StatelessWidget {
                       spacing: 32,
                       runSpacing: 12,
                       children: [
-                        _lightMetric('Argent courant', money(summary.cash)),
-                        _lightMetric('Déjà réservé', money(summary.reserved)),
+                        _lightMetric(
+                          'Argent courant',
+                          moneyBase(data, summary.cash),
+                        ),
+                        _lightMetric(
+                          'Déjà réservé',
+                          moneyBase(data, summary.reserved),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -131,12 +171,12 @@ class DashboardView extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 20),
-                    _line('Revenus prévus', money(budgetedIncome)),
-                    _line('Enveloppes affectées', money(assigned)),
+                    _line('Revenus prévus', moneyBase(data, budgetedIncome)),
+                    _line('Enveloppes affectées', moneyBase(data, assigned)),
                     const Divider(height: 28),
                     _line(
                       'Reste à répartir',
-                      money(budgetedIncome - assigned),
+                      moneyBase(data, budgetedIncome - assigned),
                       bold: true,
                     ),
                     const SizedBox(height: 16),
@@ -144,7 +184,7 @@ class DashboardView extends StatelessWidget {
                       budgetedIncome == 0
                           ? 'Définissez vos revenus attendus et vos plafonds dans Budgets.'
                           : budgetedIncome == assigned
-                          ? 'Chaque franc prévu a une destination.'
+                          ? 'Chaque montant prévu a une destination.'
                           : budgetedIncome > assigned
                           ? 'Affectez le reste à une enveloppe ou un projet.'
                           : 'Vous avez prévu plus que vos revenus attendus.',
@@ -180,22 +220,25 @@ class DashboardView extends StatelessWidget {
             children: [
               Metric(
                 'Revenus encaissés',
-                money(summary.income),
+                moneyBase(data, summary.income),
                 color: AppColors.green,
               ),
-              Metric('Consommation', money(summary.expenses)),
-              Metric('Soutien familial', money(summary.family)),
+              Metric('Consommation', moneyBase(data, summary.expenses)),
+              Metric('Soutien familial', moneyBase(data, summary.family)),
               Metric(
                 'Épargne nette',
-                money(summary.savings),
+                moneyBase(data, summary.savings),
                 color: AppColors.blue,
               ),
               Metric(
                 'Dons versés',
-                money(summary.donations),
-                detail: 'À verser : ${money(summary.donationDue)}',
+                moneyBase(data, summary.donations),
+                detail: 'À verser : ${moneyBase(data, summary.donationDue)}',
               ),
-              Metric('Patrimoine financier net', money(summary.netWorth)),
+              Metric(
+                'Patrimoine financier net',
+                moneyBase(data, summary.netWorth),
+              ),
             ],
           ),
           LayoutBuilder(
@@ -210,11 +253,11 @@ class DashboardView extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     for (final e in summary.reserves.entries)
-                      _line(e.key, money(e.value)),
+                      _line(e.key, moneyBase(data, e.value)),
                     const Divider(height: 26),
                     _line(
                       'Réserve totale',
-                      money(summary.reserved),
+                      moneyBase(data, summary.reserved),
                       bold: true,
                     ),
                   ],
@@ -327,7 +370,7 @@ class DashboardView extends StatelessWidget {
                           children: [
                             _line(
                               '${group.label} · cible $target %',
-                              '${summary.income == 0 ? '—' : (ratio * 100).toStringAsFixed(1)} %   ${money(actual)}',
+                              '${summary.income == 0 ? '—' : (ratio * 100).toStringAsFixed(1)} %   ${moneyBase(data, actual)}',
                             ),
                             const SizedBox(height: 7),
                             LinearProgressIndicator(
@@ -431,6 +474,355 @@ class DashboardView extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _MobileDashboard extends StatelessWidget {
+  const _MobileDashboard({
+    required this.data,
+    required this.month,
+    required this.summary,
+    required this.recent,
+    required this.ref,
+  });
+  final FinanceData data;
+  final DateTime month;
+  final FinanceSummary summary;
+  final List<TransactionModel> recent;
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mon tableau de bord',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    monthLabel(month),
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            CurrencySwitcher(data: data, compact: true),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              onPressed: () => context.go('/more'),
+              icon: const Icon(Icons.grid_view_outlined),
+              tooltip: 'Plus d’outils',
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.ink,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Disponible',
+                style: TextStyle(color: Color(0xFFB4C7E0), fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  moneyBase(data, summary.available),
+                  style: TextStyle(
+                    color: summary.available < 0
+                        ? const Color(0xFFFFB8BF)
+                        : Colors.white,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MobileMetric(
+                      'Revenus',
+                      moneyBase(data, summary.income),
+                      const Color(0xFF9BE3B8),
+                    ),
+                  ),
+                  Expanded(
+                    child: _MobileMetric(
+                      'Dépenses',
+                      moneyBase(data, summary.expenses),
+                      const Color(0xFFFFB8BF),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: () =>
+              _pickCategory(context, data, title: 'Que voulez-vous ajouter ?'),
+          icon: const Icon(Icons.add),
+          label: const Text('Ajouter une opération'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        ),
+        Text(
+          'Ajouter rapidement',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 2.2,
+          children: [
+            _QuickAction(
+              icon: Icons.call_received,
+              label: 'Revenu',
+              color: AppColors.green,
+              onTap: () => _pickCategory(
+                context,
+                data,
+                type: OperationType.income,
+                title: 'Choisir un revenu',
+              ),
+            ),
+            _QuickAction(
+              icon: Icons.shopping_bag_outlined,
+              label: 'Charge',
+              color: AppColors.blue,
+              onTap: () => _pickCategory(
+                context,
+                data,
+                type: OperationType.expense,
+                title: 'Choisir une charge',
+              ),
+            ),
+            _QuickAction(
+              icon: Icons.more_horiz,
+              label: 'Autre',
+              color: AppColors.amber,
+              onTap: () =>
+                  _pickCategory(context, data, title: 'Choisir une catégorie'),
+            ),
+            _QuickAction(
+              icon: Icons.swap_horiz,
+              label: 'Transfert',
+              color: AppColors.ink,
+              onTap: () => _pickCategory(
+                context,
+                data,
+                type: OperationType.transfer,
+                title: 'Choisir un transfert',
+              ),
+            ),
+            _QuickAction(
+              icon: Icons.savings_outlined,
+              label: 'Épargne',
+              color: AppColors.blue,
+              onTap: () => _pickCategory(
+                context,
+                data,
+                type: OperationType.savings,
+                title: 'Choisir une épargne',
+              ),
+            ),
+            _QuickAction(
+              icon: Icons.volunteer_activism_outlined,
+              label: 'Don',
+              color: AppColors.amber,
+              onTap: () => _pickCategory(
+                context,
+                data,
+                type: OperationType.donation,
+                title: 'Choisir un don',
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Dernières opérations',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go('/transactions'),
+              child: const Text('Tout voir'),
+            ),
+          ],
+        ),
+        if (recent.isEmpty)
+          const Surface(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Text(
+                'Aucune opération pour ce mois. Ajoutez votre première opération.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          Surface(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final t in recent.take(6))
+                  ListTile(
+                    title: Text(data.category(t.categoryId).name),
+                    subtitle: Text(
+                      '${shortDate(t.date)} · ${data.account(t.accountId).name}',
+                    ),
+                    trailing: Text(
+                      money(
+                        t.amount,
+                        currency: data.account(t.accountId).currency,
+                      ),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: data.category(t.categoryId).type.incoming
+                            ? AppColors.green
+                            : AppColors.ink,
+                      ),
+                    ),
+                    onTap: () => _details(context, t),
+                  ),
+              ],
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => context.go('/more'),
+          icon: const Icon(Icons.grid_view_outlined),
+          label: const Text('Voir tous les outils'),
+        ),
+      ],
+    ),
+  );
+
+  void _details(BuildContext context, TransactionModel transaction) {
+    showTransactionDetails(context, ref, data, transaction);
+  }
+
+  Future<void> _pickCategory(
+    BuildContext context,
+    FinanceData data, {
+    OperationType? type,
+    required String title,
+  }) async {
+    final selected = await showCategoryPicker(
+      context,
+      data,
+      type: type,
+      title: title,
+    );
+    if (selected != null && context.mounted) {
+      await showTransactionEditor(context, categoryId: selected.id);
+    }
+  }
+}
+
+class _MobileMetric extends StatelessWidget {
+  const _MobileMetric(this.label, this.value, this.color);
+  final String label, value;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: Color(0xFFB4C7E0), fontSize: 11),
+      ),
+      const SizedBox(height: 3),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, color: color, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

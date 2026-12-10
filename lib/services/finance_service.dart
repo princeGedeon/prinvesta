@@ -62,6 +62,21 @@ class FinanceService {
     return (base / rateToBase(data, to) * to.factor).round();
   }
 
+  /// Convertit une valeur interne (FCFA) vers la devise principale affichée.
+  int baseToDisplay(FinanceData data, int amount) =>
+      convert(data, amount, Currency.xof, data.settings.defaultCurrency);
+
+  /// Convertit une valeur saisie dans la devise principale vers l'unité
+  /// interne (FCFA) utilisée par les budgets et les engagements.
+  int displayToBase(FinanceData data, int amount) =>
+      convert(data, amount, data.settings.defaultCurrency, Currency.xof);
+
+  /// Formate une valeur interne dans la devise principale de l'utilisateur.
+  String moneyBase(FinanceData data, num amount) => money(
+    baseToDisplay(data, amount.round()),
+    currency: data.settings.defaultCurrency,
+  );
+
   /// Montant d'une opération, ramené dans la devise de référence.
   int transactionToBase(FinanceData data, TransactionModel t) =>
       amountToBase(data, t.amount, data.account(t.accountId).currency);
@@ -572,3 +587,13 @@ class FinanceService {
       throw const FormatException('La note doit être comprise entre 0 et 10.');
   }
 }
+
+/// Raccourcis pour les écrans qui affichent des montants internes.
+String moneyBase(FinanceData data, num amount) =>
+    const FinanceService().moneyBase(data, amount);
+
+int baseToDisplay(FinanceData data, int amount) =>
+    const FinanceService().baseToDisplay(data, amount);
+
+int displayToBase(FinanceData data, int amount) =>
+    const FinanceService().displayToBase(data, amount);

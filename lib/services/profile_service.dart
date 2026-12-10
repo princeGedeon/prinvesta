@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -30,21 +31,42 @@ class ProfileService {
   }
 
   Future<List<ProfileModel>> list() async {
-    final file = File(p.join((await directory).path, 'profiles.json'));
-    if (!await file.exists()) return [];
-    return (jsonDecode(await file.readAsString()) as List)
-        .map((e) => ProfileModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final root = await directory;
+    final file = File(p.join(root.path, 'profiles.json'));
+    final backup = File(p.join(root.path, 'profiles.json.bak'));
+    if (!await file.exists()) {
+      if (!await backup.exists()) return [];
+      await backup.copy(file.path);
+    }
+    try {
+      return _decodeProfiles(await file.readAsString());
+    } catch (_) {
+      if (!await backup.exists()) rethrow;
+      final profiles = _decodeProfiles(await backup.readAsString());
+      await backup.copy(file.path);
+      return profiles;
+    }
   }
 
+  List<ProfileModel> _decodeProfiles(String raw) => (jsonDecode(raw) as List)
+      .map((e) => ProfileModel.fromJson(Map<String, dynamic>.from(e)))
+      .toList();
+
   Future<FinanceRepository> open(ProfileModel profile, String password) async {
-    if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(profile.id))
-      throw const FormatException('Profil invalide.');
     final key = await encryption.deriveKey(
       password,
       profile.salt,
       rounds: profile.iterations,
     );
+    return openWithKey(profile, key);
+  }
+
+  Future<FinanceRepository> openWithKey(
+    ProfileModel profile,
+    SecretKey key,
+  ) async {
+    if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(profile.id))
+      throw const FormatException('Profil invalide.');
     final file = File(p.join((await directory).path, '${profile.id}.sqlite'));
     if (!await file.exists())
       throw const FormatException('Base du profil introuvable.');
@@ -92,12 +114,15 @@ class ProfileService {
       await repo.save(data);
       final profiles = [...await list(), profile];
       final manifest = File(p.join((await directory).path, 'profiles.json'));
+      final backup = File('${manifest.path}.bak');
+      if (await manifest.exists()) await manifest.copy(backup.path);
       final temporary = File('${manifest.path}.tmp');
       await temporary.writeAsString(
         jsonEncode(profiles.map((e) => e.toJson()).toList()),
         flush: true,
       );
       await temporary.rename(manifest.path);
+      await manifest.copy(backup.path);
       return (profile, repo);
     } catch (_) {
       await repo.close();

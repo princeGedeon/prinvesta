@@ -8,82 +8,27 @@ import '../../controllers/session_controller.dart';
 import '../../core/formatters.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/prinvesta_logo.dart';
-
-const _destinations = <({String path, String label, IconData icon})>[
-  (path: '/', label: 'Tableau de bord', icon: Icons.space_dashboard_outlined),
-  (path: '/transactions', label: 'Journal', icon: Icons.receipt_long_outlined),
-  (
-    path: '/accounts',
-    label: 'Comptes',
-    icon: Icons.account_balance_wallet_outlined,
-  ),
-  (
-    path: '/budgets',
-    label: 'Budgets et enveloppes',
-    icon: Icons.donut_large_outlined,
-  ),
-  (
-    path: '/commitments/fixedCharge',
-    label: 'Charges fixes',
-    icon: Icons.home_outlined,
-  ),
-  (
-    path: '/donations',
-    label: 'Dîme et dons',
-    icon: Icons.volunteer_activism_outlined,
-  ),
-  (path: '/family', label: 'Famille', icon: Icons.people_outline),
-  (
-    path: '/commitments/savingsGoal',
-    label: 'Épargne et projets',
-    icon: Icons.savings_outlined,
-  ),
-  (
-    path: '/commitments/tontine',
-    label: 'Tontines',
-    icon: Icons.handshake_outlined,
-  ),
-  (
-    path: '/commitments/loan',
-    label: 'Prêts accordés',
-    icon: Icons.call_made_outlined,
-  ),
-  (
-    path: '/commitments/debt',
-    label: 'Dettes',
-    icon: Icons.call_received_outlined,
-  ),
-  (path: '/review', label: 'Bilan mensuel', icon: Icons.insights_outlined),
-  (
-    path: '/reminders',
-    label: 'Rappels',
-    icon: Icons.notifications_none_outlined,
-  ),
-  (
-    path: '/import-export',
-    label: 'Importer et exporter',
-    icon: Icons.import_export,
-  ),
-  (path: '/settings', label: 'Paramètres', icon: Icons.tune),
-];
+import 'destinations.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
   final Widget child;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wide = MediaQuery.sizeOf(context).width >= 1080;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 900;
     final path = GoRouterState.of(context).uri.path;
     final month = ref.watch(selectedMonthProvider);
-    final title =
-        _destinations.where((d) => d.path == path).firstOrNull?.label ??
-        'Prinvesta';
+    final title = path == '/more'
+        ? 'Plus'
+        : appDestinations.where((d) => d.path == path).firstOrNull?.label ??
+              'Prinvesta';
     final warning = ref.watch(notificationWarningProvider);
     return Scaffold(
       appBar: wide
           ? null
           : AppBar(
-              title: Text(title),
+              title: Text(path == '/' ? 'Prinvesta' : title),
               actions: [
                 IconButton(
                   tooltip: 'Verrouiller',
@@ -93,13 +38,30 @@ class AppShell extends ConsumerWidget {
                   ),
                   icon: const Icon(Icons.lock_outline),
                 ),
+                PopupMenuButton<String>(
+                  tooltip: 'Session',
+                  onSelected: (value) async {
+                    if (value == 'logout') {
+                      if (!await confirm(
+                        context,
+                        'Se déconnecter de cet appareil ?',
+                        'La session enregistrée sera effacée. Vous devrez saisir votre mot de passe pour revenir.',
+                      ))
+                        return;
+                      if (context.mounted)
+                        await ref
+                            .read(sessionControllerProvider.notifier)
+                            .logout();
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'logout',
+                      child: Text('Se déconnecter'),
+                    ),
+                  ],
+                ),
               ],
-            ),
-      drawer: wide
-          ? null
-          : Drawer(
-              width: 290,
-              child: _sidebar(context, ref, path, drawer: true),
             ),
       body: SafeArea(
         child: Row(
@@ -208,14 +170,12 @@ class AppShell extends ConsumerWidget {
           ? null
           : NavigationBar(
               selectedIndex: switch (path) {
+                '/' => 0,
                 '/transactions' => 1,
-                '/budgets' => 2,
-                '/reminders' => 3,
-                _ => 0,
+                _ => 2,
               },
-              onDestinationSelected: (index) => context.go(
-                ['/', '/transactions', '/budgets', '/reminders'][index],
-              ),
+              onDestinationSelected: (index) =>
+                  context.go(['/', '/transactions', '/more'][index]),
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.space_dashboard_outlined),
@@ -223,15 +183,11 @@ class AppShell extends ConsumerWidget {
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.receipt_long_outlined),
-                  label: 'Journal',
+                  label: 'Opérations',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.donut_large_outlined),
-                  label: 'Budgets',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.notifications_none),
-                  label: 'Rappels',
+                  icon: Icon(Icons.grid_view_outlined),
+                  label: 'Plus',
                 ),
               ],
             ),
@@ -268,7 +224,7 @@ class AppShell extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                for (final d in _destinations)
+                for (final d in appDestinations)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: ListTile(

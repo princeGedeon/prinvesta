@@ -18,6 +18,7 @@ import '../views/reminders/reminders_view.dart';
 import '../views/review/review_view.dart';
 import '../views/settings/settings_view.dart';
 import '../views/shell/app_shell.dart';
+import '../views/shell/more_view.dart';
 import '../views/transactions/transactions_view.dart';
 
 class _RouterRefresh extends ChangeNotifier {
@@ -45,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, child) => AppShell(child: child),
         routes: [
           GoRoute(path: '/', builder: (_, _) => const DashboardView()),
+          GoRoute(path: '/more', builder: (_, _) => const MoreView()),
           GoRoute(
             path: '/transactions',
             builder: (_, _) => const TransactionsView(),

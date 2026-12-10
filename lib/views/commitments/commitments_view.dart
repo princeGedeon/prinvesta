@@ -8,6 +8,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
@@ -63,7 +64,8 @@ class CommitmentsView extends ConsumerWidget {
                     : type == CommitmentType.tontine
                     ? 'Position nette'
                     : 'Prévu ce mois',
-                money(
+                moneyBase(
+                  data,
                   type == CommitmentType.fixedCharge
                       ? rows.fold(
                           0,
@@ -75,7 +77,7 @@ class CommitmentsView extends ConsumerWidget {
               if (type != CommitmentType.loan)
                 Metric(
                   'Reste à verser ce mois',
-                  money(remaining),
+                  moneyBase(data, remaining),
                   color: remaining > 0 ? AppColors.amber : AppColors.green,
                 ),
             ],
@@ -180,30 +182,34 @@ class CommitmentsView extends ConsumerWidget {
                         runSpacing: 12,
                         children: [
                           if (type != CommitmentType.loan)
-                            _stat('Prévu ce mois', money(planned)),
+                            _stat('Prévu ce mois', moneyBase(data, planned)),
                           _stat(
                             type == CommitmentType.loan
                                 ? 'Remboursé ce mois'
                                 : 'Versé ce mois',
-                            money(paid),
+                            moneyBase(data, paid),
                           ),
                           if (type == CommitmentType.loan ||
                               type == CommitmentType.debt)
-                            _stat('Solde restant', money(outstanding)),
+                            _stat(
+                              'Solde restant',
+                              moneyBase(data, outstanding),
+                            ),
                           if (type == CommitmentType.tontine) ...[
                             _stat(
                               'Réception attendue',
-                              money(c.amount * c.members),
+                              moneyBase(data, c.amount * c.members),
                             ),
                             _stat('Mon rang', '${c.rank} / ${c.members}'),
                           ],
                           if (type == CommitmentType.savingsGoal) ...[
-                            _stat('Objectif', money(c.targetAmount)),
-                            _stat('Constitué', money(outstanding)),
+                            _stat('Objectif', moneyBase(data, c.targetAmount)),
+                            _stat('Constitué', moneyBase(data, outstanding)),
                             if (c.dueDate != null)
                               _stat(
                                 'Conseillé par mois',
-                                money(
+                                moneyBase(
+                                  data,
                                   (math.max(0, c.targetAmount - outstanding) /
                                           math.max(
                                             1,
@@ -266,7 +272,7 @@ class CommitmentsView extends ConsumerWidget {
                             Padding(
                               padding: const EdgeInsets.all(10),
                               child: Text(
-                                'Reste ce mois : ${money(left)}',
+                                'Reste ce mois : ${moneyBase(data, left)}',
                                 style: TextStyle(
                                   color: left > 0
                                       ? AppColors.amber
@@ -332,6 +338,7 @@ class CommitmentsView extends ConsumerWidget {
     FinanceData data, {
     CommitmentModel? existing,
   }) {
+    final service = const FinanceService();
     final allowedType = switch (type) {
       CommitmentType.fixedCharge => OperationType.expense,
       CommitmentType.savingsGoal => OperationType.savings,
@@ -375,7 +382,8 @@ class CommitmentsView extends ConsumerWidget {
                 ? 'Montant de chaque cotisation'
                 : 'Montant de chaque versement prévu',
             kind: FieldKind.money,
-            initial: existing?.amount ?? 0,
+            initial: service.baseToDisplay(data, existing?.amount ?? 0),
+            currency: data.settings.defaultCurrency,
           ),
         if (type != CommitmentType.loan)
           EditorField(
@@ -407,7 +415,8 @@ class CommitmentsView extends ConsumerWidget {
             'target',
             'Montant cible',
             kind: FieldKind.money,
-            initial: existing?.targetAmount ?? 0,
+            initial: service.baseToDisplay(data, existing?.targetAmount ?? 0),
+            currency: data.settings.defaultCurrency,
           ),
         if (type != CommitmentType.fixedCharge)
           EditorField(
@@ -416,8 +425,9 @@ class CommitmentsView extends ConsumerWidget {
                 ? 'Épargne déjà constituée avant le suivi'
                 : 'Solde antérieur au suivi',
             kind: FieldKind.money,
-            initial: existing?.openingBalance ?? 0,
-            help: 'Ne recopiez pas ici un mouvement déjà présent dans le journal.',
+            initial: service.baseToDisplay(data, existing?.openingBalance ?? 0),
+            currency: data.settings.defaultCurrency,
+            help: 'Dans la devise principale. Ne recopiez pas ici un mouvement déjà présent dans le journal.',
           ),
         if (type == CommitmentType.tontine) ...[
           EditorField(
@@ -456,13 +466,19 @@ class CommitmentsView extends ConsumerWidget {
               type: type,
               categoryId: v['category'],
               startDate: v['start'],
-              amount: v['amount'] ?? 0,
+              amount: v['amount'] == null
+                  ? 0
+                  : service.displayToBase(data, v['amount'] as int),
               frequency: Frequency.values.byName(
                 v['frequency'] ?? Frequency.once.name,
               ),
               dueDate: v['due'],
-              targetAmount: v['target'] ?? 0,
-              openingBalance: v['opening'] ?? 0,
+              targetAmount: v['target'] == null
+                  ? 0
+                  : service.displayToBase(data, v['target'] as int),
+              openingBalance: v['opening'] == null
+                  ? 0
+                  : service.displayToBase(data, v['opening'] as int),
               members: v['members'] ?? 1,
               rank: v['rank'] ?? 1,
               active: v['active'],

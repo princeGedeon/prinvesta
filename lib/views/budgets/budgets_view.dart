@@ -5,6 +5,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
 
@@ -71,11 +72,11 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
             spacing: 14,
             runSpacing: 14,
             children: [
-              Metric('Revenus attendus', money(income)),
-              Metric('Montant affecté', money(allocated)),
+              Metric('Revenus attendus', moneyBase(data, income)),
+              Metric('Montant affecté', moneyBase(data, allocated)),
               Metric(
                 'Reste à répartir',
-                money(income - allocated),
+                moneyBase(data, income - allocated),
                 color: income - allocated < 0
                     ? AppColors.danger
                     : AppColors.green,
@@ -134,7 +135,7 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${c.type == OperationType.income ? 'Reçu' : 'Réalisé'} : ${money(actual)}${b > 0 ? ' · Reste : ${money(b - actual)}' : ''}',
+                                '${c.type == OperationType.income ? 'Reçu' : 'Réalisé'} : ${moneyBase(data, actual)}${b > 0 ? ' · Reste : ${moneyBase(data, b - actual)}' : ''}',
                                 style: TextStyle(
                                   color: exceeded
                                       ? AppColors.danger
@@ -159,7 +160,7 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                b == 0 ? 'Définir' : money(b),
+                                b == 0 ? 'Définir' : moneyBase(data, b),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -175,9 +176,10 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                             fields: [
                               EditorField(
                                 'amount',
-                                'Montant prévu en FCFA',
+                                'Montant prévu en ${data.settings.defaultCurrency.label}',
                                 kind: FieldKind.money,
-                                initial: b,
+                                initial: service.baseToDisplay(data, b),
+                                currency: data.settings.defaultCurrency,
                               ),
                             ],
                             onSave: (values) async {
@@ -191,7 +193,10 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                                     BudgetModel(
                                       categoryId: c.id,
                                       month: month,
-                                      amount: values['amount'],
+                                      amount: service.displayToBase(
+                                        data,
+                                        values['amount'] as int,
+                                      ),
                                     ),
                                   );
                             },

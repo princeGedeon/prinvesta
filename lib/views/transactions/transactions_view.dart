@@ -6,6 +6,7 @@ import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
+import 'transaction_details.dart';
 import 'transaction_editor.dart';
 
 class TransactionsView extends ConsumerStatefulWidget {
@@ -134,7 +135,8 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
                                     : AppColors.ink,
                               ),
                             ),
-                            onTap: () => _actions(context, ref, data, t),
+                            onTap: () =>
+                                showTransactionDetails(context, ref, data, t),
                           ),
                       ],
                     );
@@ -274,40 +276,4 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
         );
     }
   }
-
-  Future<void> _actions(
-    BuildContext context,
-    WidgetRef ref,
-    FinanceData data,
-    TransactionModel t,
-  ) => showModalBottomSheet<void>(
-    context: context,
-    builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(data.category(t.categoryId).name),
-            subtitle: Text(t.note),
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Modifier'),
-            onTap: () {
-              Navigator.pop(c);
-              showTransactionEditor(context, transaction: t);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-            title: const Text('Supprimer'),
-            onTap: () {
-              Navigator.pop(c);
-              _delete(context, ref, t);
-            },
-          ),
-        ],
-      ),
-    ),
-  );
 }

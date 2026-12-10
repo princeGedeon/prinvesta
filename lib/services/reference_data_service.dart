@@ -281,7 +281,7 @@ class ReferenceDataService {
             openingBalance: entry.value,
             openingDate: previousDay,
             isSavings: entry.key == 'Épargne',
-            currency: currencies[entry.key] ?? Currency.xof,
+            currency: currencies[entry.key] ?? settings.defaultCurrency,
             bank:
                 banks[entry.key] ??
                 switch (entry.key) {

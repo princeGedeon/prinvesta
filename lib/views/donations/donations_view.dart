@@ -5,6 +5,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
 
@@ -47,17 +48,20 @@ class DonationsView extends StatelessWidget {
             spacing: 14,
             runSpacing: 14,
             children: [
-              Metric('Dons théoriques du mois', money(s.donationTheoretical)),
+              Metric(
+                'Dons théoriques du mois',
+                moneyBase(data, s.donationTheoretical),
+              ),
               Metric(
                 'Déjà versé ce mois',
-                money(s.donations),
+                moneyBase(data, s.donations),
                 color: AppColors.green,
               ),
               Metric(
                 data.settings.carryDonations
                     ? 'Reste cumulé à verser'
                     : 'Reste du mois à verser',
-                money(s.donationDue),
+                moneyBase(data, s.donationDue),
                 color: s.donationDue > 0 ? AppColors.amber : AppColors.green,
               ),
             ],
@@ -111,7 +115,7 @@ class DonationsView extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(c.name),
                     trailing: Text(
-                      money(service.spent(data, c.id, month)),
+                      moneyBase(data, service.spent(data, c.id, month)),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     onTap: () =>

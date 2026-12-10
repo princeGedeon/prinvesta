@@ -1,3 +1,4 @@
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../controllers/reminder_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../../services/reference_data_service.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/prinvesta_logo.dart';
@@ -29,8 +31,9 @@ class _SetupViewState extends ConsumerState<SetupView> {
       n: TextEditingController(text: '0'),
   };
   final _currencies = {
-    for (final n in ['Compte bancaire', 'Espèces', 'Épargne']) n: Currency.xof,
+    for (final n in ['Compte bancaire', 'Espèces', 'Épargne']) n: Currency.eur,
   };
+  Currency _defaultCurrency = Currency.eur;
   DateTime _start = monthOf(DateTime.now());
   int _step = 0, _day = 5, _hour = 19;
   bool _tithe = true,
@@ -38,8 +41,39 @@ class _SetupViewState extends ConsumerState<SetupView> {
       _notifications = false,
       _daily = false,
       _busy = false,
-      _understood = false;
+      _understood = false,
+      _biometric = false,
+      _biometricAvailable = false;
+  List<BiometricType> _biometricTypes = const [];
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometrics();
+  }
+
+  Future<void> _checkBiometrics() async {
+    final service = ref.read(biometricServiceProvider);
+    final available = await service.isAvailable();
+    final types = available
+        ? await service.availableTypes()
+        : const <BiometricType>[];
+    if (mounted)
+      setState(() {
+        _biometricAvailable = available;
+        _biometricTypes = types;
+      });
+  }
+
+  String get _biometricLabel {
+    final hasFace = _biometricTypes.contains(BiometricType.face);
+    final hasFingerprint = _biometricTypes.contains(BiometricType.fingerprint);
+    if (hasFace && hasFingerprint) return 'l’empreinte ou le visage';
+    if (hasFace) return 'le visage';
+    return 'l’empreinte';
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -80,6 +114,12 @@ class _SetupViewState extends ConsumerState<SetupView> {
         notifications = await ref
             .read(notificationServiceProvider)
             .requestPermission();
+      final rateSettings = SettingsModel(startDate: _start);
+      final arrearsBase = const FinanceService().amountToBase(
+        FinanceData(settings: rateSettings),
+        parseMoney(_arrears.text, currency: _defaultCurrency),
+        _defaultCurrency,
+      );
       final settings = SettingsModel(
         startDate: _start,
         titheRules: [
@@ -90,7 +130,8 @@ class _SetupViewState extends ConsumerState<SetupView> {
                 : 0,
           ),
         ],
-        openingDonationDue: parseMoney(_arrears.text),
+        openingDonationDue: arrearsBase,
+        defaultCurrency: _defaultCurrency,
         carryDonations: _carry,
         notificationsEnabled: notifications,
         reminderDay: _day,
@@ -107,6 +148,10 @@ class _SetupViewState extends ConsumerState<SetupView> {
       await ref
           .read(sessionControllerProvider.notifier)
           .create(_name.text, _password.text, data);
+      if (_biometric)
+        await ref
+            .read(sessionControllerProvider.notifier)
+            .setBiometricEnabled(true);
     } catch (e) {
       if (mounted)
         setState(() {
@@ -240,6 +285,31 @@ class _SetupViewState extends ConsumerState<SetupView> {
           if (date != null) setState(() => _start = monthOf(date));
         },
       ),
+      DropdownButtonFormField<Currency>(
+        initialValue: _defaultCurrency,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Devise principale'),
+        items: Currency.values
+            .map(
+              (c) => DropdownMenuItem(
+                value: c,
+                child: Text('${c.label} · ${c.code}'),
+              ),
+            )
+            .toList(),
+        onChanged: (v) => setState(() {
+          final previous = _defaultCurrency;
+          _defaultCurrency = v ?? Currency.eur;
+          for (final key in _currencies.keys) {
+            if (_currencies[key] == previous) {
+              _currencies[key] = _defaultCurrency;
+            }
+          }
+        }),
+      ),
+      const Text(
+        'Elle sert de devise par défaut aux comptes et à l’affichage des totaux. Chaque compte peut ensuite utiliser sa propre devise.',
+      ),
       const Text(
         'Quels étaient vos soldes à la fin de la veille du premier mois de suivi ? Laissez 0 si le compte est vide. Vous pourrez ajouter d’autres comptes bancaires (SG, Boursorama…) dans Comptes.',
       ),
@@ -285,7 +355,7 @@ class _SetupViewState extends ConsumerState<SetupView> {
                         )
                         .toList(),
                     onChanged: (v) => setState(
-                      () => _currencies[entry.key] = v ?? Currency.xof,
+                      () => _currencies[entry.key] = v ?? _defaultCurrency,
                     ),
                   ),
                 ),
@@ -322,14 +392,16 @@ class _SetupViewState extends ConsumerState<SetupView> {
       TextFormField(
         controller: _arrears,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: 'Montant antérieur restant à donner',
-          suffixText: 'FCFA',
+          suffixText: _defaultCurrency.symbol,
         ),
         validator: (v) {
-          final error = _validMoney(v);
+          final error = _validMoney(v, _defaultCurrency);
           if (error != null) return error;
-          return parseMoney(v!) < 0 ? 'Le montant doit être positif.' : null;
+          return parseMoney(v!, currency: _defaultCurrency) < 0
+              ? 'Le montant doit être positif.'
+              : null;
         },
       ),
       SwitchListTile(
@@ -371,6 +443,16 @@ class _SetupViewState extends ConsumerState<SetupView> {
         onChanged: (v) => setState(() => _daily = v),
         title: const Text('Me rappeler de remplir le journal chaque jour'),
       ),
+      if (_biometricAvailable)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _biometric,
+          onChanged: (v) => setState(() => _biometric = v),
+          title: Text('Déverrouiller avec $_biometricLabel'),
+          subtitle: const Text(
+            'Le mot de passe reste disponible en secours. Vous pourrez modifier ce choix dans les paramètres.',
+          ),
+        ),
       DropdownButtonFormField<int>(
         initialValue: _hour,
         decoration: const InputDecoration(

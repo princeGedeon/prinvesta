@@ -27,9 +27,12 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (DateTime.now().difference(_lastInteraction) >=
-              const Duration(minutes: 10) &&
-          ref.read(sessionControllerProvider).value?.unlocked == true) {
+      final session = ref.read(sessionControllerProvider).value;
+      if (session != null &&
+          session.unlocked &&
+          !session.staySignedIn &&
+          DateTime.now().difference(_lastInteraction) >=
+              const Duration(minutes: 10)) {
         unawaited(ref.read(sessionControllerProvider.notifier).lock());
       }
     });
@@ -45,8 +48,12 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (DateTime.now().difference(_lastInteraction) >=
-          const Duration(minutes: 10)) {
+      final session = ref.read(sessionControllerProvider).value;
+      if (session != null &&
+          session.unlocked &&
+          !session.staySignedIn &&
+          DateTime.now().difference(_lastInteraction) >=
+              const Duration(minutes: 10)) {
         unawaited(ref.read(sessionControllerProvider.notifier).lock());
       } else {
         ref.invalidate(remindersProvider);

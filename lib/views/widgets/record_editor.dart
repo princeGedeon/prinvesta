@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
+import '../../models/enums.dart';
 import 'page_widgets.dart';
 
 enum FieldKind {
@@ -24,6 +25,7 @@ class EditorField {
     this.required = true,
     this.choices = const {},
     this.help,
+    this.currency = Currency.xof,
   });
   final String key, label;
   final FieldKind kind;
@@ -31,6 +33,7 @@ class EditorField {
   final bool required;
   final Map<String, String> choices;
   final String? help;
+  final Currency currency;
 }
 
 Future<void> showRecordEditor(
@@ -85,7 +88,9 @@ class _RecordEditorState extends State<_RecordEditor> {
         FieldKind.date,
       ].contains(f.kind))
         _controllers[f.key] = TextEditingController(
-          text: f.initial?.toString() ?? '',
+          text: f.kind == FieldKind.money && f.initial is num
+              ? moneyInput((f.initial! as num).round(), currency: f.currency)
+              : f.initial?.toString() ?? '',
         );
     }
   }
@@ -223,6 +228,7 @@ class _RecordEditorState extends State<_RecordEditor> {
         labelText: f.label,
         helperText: f.help,
         counterText: '',
+        suffixText: f.kind == FieldKind.money ? f.currency.symbol : null,
       ),
       keyboardType:
           [
@@ -237,9 +243,14 @@ class _RecordEditorState extends State<_RecordEditor> {
           return f.required ? 'Ce champ est obligatoire.' : null;
         if ([FieldKind.money, FieldKind.integer].contains(f.kind)) {
           try {
-            parseMoney(v);
+            parseMoney(
+              v,
+              currency: f.kind == FieldKind.money ? f.currency : Currency.xof,
+            );
           } catch (_) {
-            return 'Indiquez un nombre entier.';
+            return f.kind == FieldKind.money
+                ? 'Indiquez un montant valide en ${f.currency.label}.'
+                : 'Indiquez un nombre entier.';
           }
         }
         if (f.kind == FieldKind.decimal) {
@@ -250,7 +261,14 @@ class _RecordEditorState extends State<_RecordEditor> {
       },
       onSaved: (v) {
         if ([FieldKind.money, FieldKind.integer].contains(f.kind)) {
-          _values[f.key] = (v ?? '').trim().isEmpty ? 0 : parseMoney(v!);
+          _values[f.key] = (v ?? '').trim().isEmpty
+              ? 0
+              : parseMoney(
+                  v!,
+                  currency: f.kind == FieldKind.money
+                      ? f.currency
+                      : Currency.xof,
+                );
         } else if (f.kind == FieldKind.decimal) {
           _values[f.key] = double.parse((v ?? '0').replaceAll(',', '.'));
         } else {

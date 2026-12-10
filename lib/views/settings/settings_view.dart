@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -5,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../controllers/reminder_controller.dart';
+import '../../controllers/session_controller.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
@@ -105,7 +109,7 @@ class SettingsView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Le FCFA reste la devise de référence des budgets et des engagements. Les comptes peuvent être ouverts en euro ou en dollar : leurs soldes sont convertis dans les totaux.',
+                  'La devise principale est ${settings.defaultCurrency.label}. Elle est utilisée pour les totaux du tableau de bord et les nouveaux comptes. Chaque compte existant garde sa propre devise ; les montants sont convertis avec les taux ci-dessous.',
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -113,9 +117,21 @@ class SettingsView extends ConsumerWidget {
                   style: const TextStyle(color: AppColors.muted),
                 ),
                 const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => _rates(context, ref, data),
-                  child: const Text('Ajuster les taux de change'),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => _currency(context, ref, data),
+                      child: Text(
+                        'Changer la devise principale (${settings.defaultCurrency.code})',
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _rates(context, ref, data),
+                      child: const Text('Ajuster les taux de change'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -228,6 +244,7 @@ class SettingsView extends ConsumerWidget {
               ],
             ),
           ),
+          const _SecuritySettings(),
           const InfoBanner(
             'Les profils ont des bases SQLite distinctes. Le contenu financier est chiffré par AES-256-GCM ; le nom du profil et les identifiants techniques restent visibles. Le chiffrement intégral du fichier SQLite n’est pas utilisé. Les exports XLSX, CSV et PDF sont en clair.',
           ),
@@ -235,6 +252,36 @@ class SettingsView extends ConsumerWidget {
       );
     },
   );
+  Future<void> _currency(
+    BuildContext context,
+    WidgetRef ref,
+    FinanceData data,
+  ) {
+    final s = data.settings;
+    return showRecordEditor(
+      context,
+      title: 'Devise principale',
+      description: 'Elle est utilisée pour les totaux et les nouveaux comptes. Les comptes existants conservent leur devise.',
+      fields: [
+        EditorField(
+          'defaultCurrency',
+          'Devise',
+          kind: FieldKind.choice,
+          initial: s.defaultCurrency.code,
+          choices: {for (final c in Currency.values) c.code: c.description},
+        ),
+      ],
+      onSave: (v) => ref
+          .read(financeControllerProvider.notifier)
+          .saveSettings(
+            SettingsModel.fromJson({
+              ...s.toJson(),
+              'defaultCurrency': v['defaultCurrency'],
+            }),
+          ),
+    );
+  }
+
   Future<void> _rates(BuildContext context, WidgetRef ref, FinanceData data) {
     final s = data.settings;
     return showRecordEditor(
@@ -458,6 +505,134 @@ class SettingsView extends ConsumerWidget {
               archived: v['archived'],
             ),
           ),
+    );
+  }
+}
+
+class _SecuritySettings extends ConsumerStatefulWidget {
+  const _SecuritySettings();
+  @override
+  ConsumerState<_SecuritySettings> createState() => _SecuritySettingsState();
+}
+
+class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
+  bool _biometricAvailable = false;
+  List<BiometricType> _types = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final service = ref.read(biometricServiceProvider);
+    final available = await service.isAvailable();
+    final types = available
+        ? await service.availableTypes()
+        : const <BiometricType>[];
+    if (mounted)
+      setState(() {
+        _biometricAvailable = available;
+        _types = types;
+      });
+  }
+
+  String get _biometricLabel {
+    final face = _types.contains(BiometricType.face);
+    final fingerprint = _types.contains(BiometricType.fingerprint);
+    if (face && fingerprint) return 'empreinte ou visage';
+    if (face) return 'visage';
+    return 'empreinte';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionControllerProvider).value;
+    return Surface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Sécurité et session',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Le profil reste chiffré sur cet appareil. La session enregistrée permet de le retrouver après une fermeture, sans recréer de profil.',
+            style: TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: session?.staySignedIn ?? true,
+            onChanged: session == null
+                ? null
+                : (value) => ref
+                      .read(sessionControllerProvider.notifier)
+                      .setStaySignedIn(value),
+            title: const Text('Rester connecté sur cet appareil'),
+            subtitle: const Text(
+              'À la réouverture, le profil se déverrouille automatiquement. Désactivez cette option pour exiger le mot de passe à chaque lancement et verrouiller après 10 minutes d’inactivité.',
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: session?.biometricEnabled ?? false,
+            onChanged: !_biometricAvailable || session == null
+                ? null
+                : (value) => ref
+                      .read(sessionControllerProvider.notifier)
+                      .setBiometricEnabled(value),
+            title: Text(
+              _biometricAvailable
+                  ? 'Déverrouiller avec l’$_biometricLabel'
+                  : 'Déverrouillage biométrique indisponible',
+            ),
+            subtitle: Text(
+              _biometricAvailable
+                  ? 'Le mot de passe reste toujours disponible en secours.'
+                  : 'Ajoutez une empreinte ou un visage dans les réglages du système, puis revenez ici.',
+            ),
+          ),
+          FutureBuilder<Directory>(
+            future: ref.read(profileServiceProvider).directory,
+            builder: (context, snapshot) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.folder_outlined),
+              title: const Text('Dossier de stockage local'),
+              subtitle: Text(
+                snapshot.data?.path ?? 'Chargement du dossier de stockage…',
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              OutlinedButton.icon(
+                onPressed: session == null
+                    ? null
+                    : () async {
+                        if (!await confirm(
+                          context,
+                          'Se déconnecter de cet appareil ?',
+                          'La session enregistrée sera effacée. Vous devrez saisir votre mot de passe pour revenir. Vos données restent sur l’appareil.',
+                        ))
+                          return;
+                        await ref
+                            .read(sessionControllerProvider.notifier)
+                            .logout();
+                      },
+                icon: const Icon(Icons.logout),
+                label: const Text('Se déconnecter'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

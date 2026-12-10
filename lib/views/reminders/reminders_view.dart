@@ -5,6 +5,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../controllers/reminder_controller.dart';
 import '../../core/formatters.dart';
+import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
 
@@ -79,7 +80,7 @@ class RemindersView extends StatelessWidget {
                       ),
                       if (r.amount != null)
                         Text(
-                          money(r.amount!),
+                          moneyBase(data, r.amount!),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                     ],

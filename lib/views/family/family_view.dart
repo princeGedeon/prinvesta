@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/finance_controller.dart';
-import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
 
@@ -51,14 +51,15 @@ class FamilyView extends StatelessWidget {
             children: [
               Metric(
                 'Aides de ce mois',
-                money(
+                moneyBase(
+                  data,
                   rows.fold(
                     0,
                     (s, t) => s + service.transactionToBase(data, t),
                   ),
                 ),
               ),
-              Metric('Depuis janvier', money(annual)),
+              Metric('Depuis janvier', moneyBase(data, annual)),
             ],
           ),
           for (final c in categories)
@@ -75,7 +76,7 @@ class FamilyView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        money(service.spent(data, c.id, month)),
+                        moneyBase(data, service.spent(data, c.id, month)),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       IconButton(
@@ -87,7 +88,7 @@ class FamilyView extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    'Enveloppe : ${money(service.budget(data, c.id, month))}',
+                    'Enveloppe : ${moneyBase(data, service.budget(data, c.id, month))}',
                   ),
                   for (final reason
                       in rows
@@ -103,7 +104,8 @@ class FamilyView extends StatelessWidget {
                       dense: true,
                       title: Text(reason),
                       trailing: Text(
-                        money(
+                        moneyBase(
+                          data,
                           rows
                               .where(
                                 (t) =>

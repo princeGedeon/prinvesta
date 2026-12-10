@@ -4,6 +4,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
 
@@ -126,7 +127,8 @@ class ReviewView extends StatelessWidget {
               ),
               Metric(
                 'Dépenses facultatives',
-                money(
+                moneyBase(
+                  data,
                   optional.fold(
                     0,
                     (s, t) => s + service.transactionToBase(data, t),
@@ -149,12 +151,18 @@ class ReviewView extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
-                _line('Combien ai-je reçu ?', money(s.income)),
-                _line('Combien voulais-je épargner ?', money(savingsBudget)),
-                _line('Combien ai-je réellement épargné ?', money(s.savings)),
+                _line('Combien ai-je reçu ?', moneyBase(data, s.income)),
+                _line(
+                  'Combien voulais-je épargner ?',
+                  moneyBase(data, savingsBudget),
+                ),
+                _line(
+                  'Combien ai-je réellement épargné ?',
+                  moneyBase(data, s.savings),
+                ),
                 _line(
                   'Combien ai-je dépensé (consommation, famille et dons) ?',
-                  money(s.expenses + s.family + s.donations),
+                  moneyBase(data, s.expenses + s.family + s.donations),
                 ),
                 const Divider(height: 28),
                 Text(
@@ -211,7 +219,7 @@ class ReviewView extends StatelessWidget {
                     'Aucune dépense de consommation ou de famille pour ce mois.',
                   ),
                 for (final e in costs.take(5))
-                  _line(e.category.name, money(e.amount)),
+                  _line(e.category.name, moneyBase(data, e.amount)),
               ],
             ),
           ),
@@ -228,7 +236,7 @@ class ReviewView extends StatelessWidget {
                   for (final e in exceeded)
                     _line(
                       e.category.name,
-                      '+ ${money(e.amount - service.budget(data, e.category.id, month))}',
+                      '+ ${moneyBase(data, e.amount - service.budget(data, e.category.id, month))}',
                     ),
                 ],
               ),

@@ -6,6 +6,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
 
@@ -63,9 +64,9 @@ class AccountsView extends ConsumerWidget {
               ),
               Metric(
                 'Patrimoine sur comptes',
-                money(total),
+                moneyBase(data, total),
                 detail:
-                    'Équivalent en FCFA au ${shortDate(service.endOfMonth(month))}',
+                    'Équivalent en ${data.settings.defaultCurrency.label} au ${shortDate(service.endOfMonth(month))}',
                 color: AppColors.blue,
               ),
               Metric(
@@ -76,8 +77,8 @@ class AccountsView extends ConsumerWidget {
               ),
             ],
           ),
-          const InfoBanner(
-            'Un relevé est un solde en fin de journée. Les montants restent dans la devise du compte ; les totaux du tableau de bord sont convertis en FCFA avec les taux définis dans les paramètres.',
+          InfoBanner(
+            'Un relevé est un solde en fin de journée. Les montants restent dans la devise du compte ; les totaux sont affichés en ${data.settings.defaultCurrency.label} avec les taux définis dans les paramètres.',
           ),
           for (final a in data.accounts)
             _AccountCard(
@@ -87,11 +88,9 @@ class AccountsView extends ConsumerWidget {
                 a,
                 service.endOfMonth(month),
               ),
-              baseBalance: service.accountBalanceToBase(
-                data,
-                a,
-                service.endOfMonth(month),
-              ),
+              baseDisplay: a.currency == data.settings.defaultCurrency
+                  ? null
+                  : '≈ ${moneyBase(data, service.accountBalanceToBase(data, a, service.endOfMonth(month)))}',
               onEdit: () => _edit(context, ref, existing: a),
             ),
         ],
@@ -104,7 +103,8 @@ class AccountsView extends ConsumerWidget {
     WidgetRef ref, {
     AccountModel? existing,
   }) {
-    final currency = existing?.currency ?? Currency.xof;
+    final data = ref.read(financeControllerProvider).requireValue!;
+    final currency = existing?.currency ?? data.settings.defaultCurrency;
     final banks = {
       for (final bank in _banks) bank: bank,
       if (existing != null &&
@@ -195,11 +195,12 @@ class _AccountCard extends StatelessWidget {
   const _AccountCard({
     required this.account,
     required this.balance,
-    required this.baseBalance,
+    required this.baseDisplay,
     required this.onEdit,
   });
   final AccountModel account;
-  final int balance, baseBalance;
+  final int balance;
+  final String? baseDisplay;
   final VoidCallback onEdit;
 
   @override
@@ -282,9 +283,9 @@ class _AccountCard extends StatelessWidget {
                     money(balance, currency: account.currency),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  if (account.currency != Currency.xof)
+                  if (baseDisplay != null)
                     Text(
-                      '≈ ${money(baseBalance)}',
+                      baseDisplay!,
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: 12,
