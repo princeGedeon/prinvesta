@@ -276,6 +276,11 @@ jobs:
 
           Builds Windows et Linux vérifiés.
 
+          Personnalisation : cinq palettes afro, motifs réglables, logo aux
+          couleurs du thème, sidebar responsive et formulaires agrandis.
+
+          Téléchargements : https://princegedeon.github.io/prinvesta/
+
           - Windows : installateur Inno Setup + paquet MSIX, signés avec un
             certificat de test auto-signé au nom de « Prince Gedeon GUEDJE ».
             Installez `Prinvesta-Release-Test.cer` pour faire confiance à
@@ -339,14 +344,19 @@ jobs:
 
           Builds portables générés par GitHub Actions.
 
+          Personnalisation : cinq palettes afro, motifs réglables, logo aux
+          couleurs du thème, sidebar responsive et formulaires agrandis.
+
+          Téléchargements : https://princegedeon.github.io/prinvesta/
+
           - Windows : installateur Inno Setup et MSIX, signés avec un certificat
             de test auto-signé au nom de « Prince Gedeon GUEDJE ».
             Installez \`Prinvesta-Release-Test.cer\` pour faire confiance à
             l'éditeur sur votre machine.
           - Linux : archive \`.tar.gz\` x64 non signée, à décompresser puis lancer
             avec \`./Prinvesta/Prinvesta\`.
-          - macOS : archive \`.zip\` et image \`.dmg\` signées ad hoc, pour Intel
-            et Apple Silicon via Rosetta 2. Une diffusion publique nécessite
+          - macOS : archive \`.zip\` et image \`.dmg\` arm64 pour Apple Silicon,
+            signées ad hoc. Une diffusion publique nécessite
             une signature Developer ID et une notarisation Apple.
           - Android : APK release signé avec la clé de débogage Flutter, prévu
             pour l'installation personnelle et les tests, pas pour le Play Store.

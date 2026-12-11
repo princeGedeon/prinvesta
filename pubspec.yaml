@@ -1,7 +1,7 @@
 name: prinvesta
 description: "Prinvesta : finances personnelles privées, budgets, engagements et comptes multi-devises."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.2.1+3
 
 environment:
   sdk: ^3.14.0
@@ -62,7 +62,7 @@ msix_config:
   logo_path: assets/branding/prinvesta-mark.png
   trim_logo: false
   description: "Prinvesta - finances personnelles privées, budgets et comptes multi-devises."
-  msix_version: 0.2.0.0
+  msix_version: 0.2.1.0
   architecture: x64
   languages: fr-FR, en-US
-  output_name: Prinvesta-0.2.0-x64
+  output_name: Prinvesta-0.2.1-x64

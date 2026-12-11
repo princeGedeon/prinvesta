@@ -1,4 +1,4 @@
-# Installation de Prinvesta 0.2.0
+# Installation de Prinvesta 0.2.1
 
 La page de téléchargement officielle est
 <https://princegedeon.github.io/prinvesta/>. Les boutons pointent vers la
@@ -8,8 +8,8 @@ dernière release GitHub.
 
 La release contient deux canaux distincts :
 
-- `Prinvesta-Setup-0.2.0.exe` : installateur Inno Setup ;
-- `Prinvesta-0.2.0-x64.msix` : paquet MSIX signé avec le certificat de test.
+- `Prinvesta-Setup-0.2.1.exe` : installateur Inno Setup ;
+- `Prinvesta-0.2.1-x64.msix` : paquet MSIX signé avec le certificat de test.
 
 ### Installateur `.exe`
 
@@ -26,7 +26,7 @@ Dans un PowerShell administrateur :
 Import-Certificate -FilePath .\Prinvesta-Release-Test.cer `
   -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 
-Add-AppxPackage -Path .\Prinvesta-0.2.0-x64.msix
+Add-AppxPackage -Path .\Prinvesta-0.2.1-x64.msix
 ```
 
 Pour une diffusion publique hors Store, utilisez un certificat de signature de
@@ -44,19 +44,19 @@ sur une autre machine.
 
    ```powershell
    dart run msix:create --store `
-     --version 0.2.0.0 `
-     --output-name Prinvesta-0.2.0-store
+     --version 0.2.1.0 `
+     --output-name Prinvesta-0.2.1-store
    ```
 
 5. Ajoutez le MSIX à une soumission Partner Center, complétez la fiche Store,
    puis envoyez pour certification.
 
 Le MSIX Store et l'installateur `.exe` sont deux canaux séparés. Pour chaque
-nouvelle version, augmentez `msix_version` (par exemple `0.2.1.0`).
+nouvelle version, augmentez `msix_version` (par exemple `0.2.2.0`).
 
 ## macOS
 
-1. Ouvrez `Prinvesta-0.2.0-macos-arm64.dmg`.
+1. Ouvrez `Prinvesta-0.2.1-macos-arm64.dmg`.
 2. Glissez **Prinvesta** dans **Applications**.
 3. Au premier lancement, faites un clic droit sur l'application puis
    **Ouvrir** si Gatekeeper affiche un avertissement.
@@ -70,7 +70,7 @@ signez avec un certificat **Developer ID Application**, notarisez avec
 ## Linux
 
 ```bash
-tar -xzf Prinvesta-0.2.0-linux-x64.tar.gz
+tar -xzf Prinvesta-0.2.1-linux-x64.tar.gz
 cd Prinvesta
 ./Prinvesta
 ```
@@ -80,7 +80,7 @@ L'archive n'est pas signée.
 
 ## Android
 
-Installez `Prinvesta-0.2.0.apk` après avoir autorisé les sources inconnues.
+Installez `Prinvesta-0.2.1.apk` après avoir autorisé les sources inconnues.
 L'APK est signé avec la clé de débogage Flutter : il convient aux tests et à
 une installation personnelle, pas au Play Store.
 
@@ -93,12 +93,12 @@ la prochaine exécution.
 Chaque release contient des fichiers `SHA256SUMS-*.txt`. Sur Windows :
 
 ```powershell
-Get-FileHash .\Prinvesta-Setup-0.2.0.exe -Algorithm SHA256
+Get-FileHash .\Prinvesta-Setup-0.2.1.exe -Algorithm SHA256
 ```
 
 Sur macOS ou Linux :
 
 ```bash
-shasum -a 256 Prinvesta-0.2.0-macos-arm64.dmg
-sha256sum Prinvesta-0.2.0-linux-x64.tar.gz
+shasum -a 256 Prinvesta-0.2.1-macos-arm64.dmg
+sha256sum Prinvesta-0.2.1-linux-x64.tar.gz
 ```
