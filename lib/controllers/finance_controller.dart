@@ -37,23 +37,25 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
   @override
   Future<FinanceData?> build() async {
     final repository = ref.watch(sessionControllerProvider).value?.repository;
-    return repository == null ? null : repository.load();
+    return repository?.load();
   }
 
   Future<void> mutate(FinanceData Function(FinanceData) update) {
     final repository = ref.read(sessionControllerProvider).value?.repository;
     final operation = _pending.then((_) async {
       if (repository == null ||
-          repository != ref.read(sessionControllerProvider).value?.repository)
+          repository != ref.read(sessionControllerProvider).value?.repository) {
         throw StateError('Déverrouillez votre profil.');
+      }
       final previous = state.requireValue;
       if (previous == null) throw StateError('Aucune donnée chargée.');
       final next = update(previous);
       ref.read(financeServiceProvider).validate(next);
       await repository.save(next);
       if (ref.mounted &&
-          repository == ref.read(sessionControllerProvider).value?.repository)
+          repository == ref.read(sessionControllerProvider).value?.repository) {
         state = AsyncData(next);
+      }
     });
     _pending = operation.catchError((Object _) {});
     return operation;
@@ -171,10 +173,11 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
     ),
   );
   Future<void> deleteCommitment(String id) => mutate((d) {
-    if (d.transactions.any((t) => t.commitmentId == id))
+    if (d.transactions.any((t) => t.commitmentId == id)) {
       throw const FormatException(
         'Cette fiche est utilisée. Désactivez-la au lieu de la supprimer.',
       );
+    }
     return d.copyWith(
       commitments: d.commitments.where((e) => e.id != id).toList(),
     );

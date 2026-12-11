@@ -25,8 +25,9 @@ class ImportExportController {
       allowedExtensions: extensions,
     );
     if (file == null) return null;
-    if ((await file.length() ?? 21 * 1024 * 1024) > 20 * 1024 * 1024)
+    if ((await file.length() ?? 21 * 1024 * 1024) > 20 * 1024 * 1024) {
       throw const FormatException('Fichier trop volumineux (20 Mo maximum).');
+    }
     return file.readAsBytes();
   }
 

@@ -86,7 +86,7 @@ class PageHeading extends StatelessWidget {
           ),
         ],
       ),
-      if (action != null) action!,
+      ?action,
     ],
   );
 }
@@ -178,17 +178,19 @@ Future<void> perform(
 }) async {
   try {
     await action();
-    if (context.mounted && success != null)
+    if (context.mounted && success != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(success)));
+    }
   } catch (e) {
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('FormatException: ', '')),
           backgroundColor: AppColors.danger,
         ),
       );
+    }
   }
 }
 

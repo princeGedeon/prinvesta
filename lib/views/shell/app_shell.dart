@@ -46,12 +46,14 @@ class AppShell extends ConsumerWidget {
                         context,
                         'Se déconnecter de cet appareil ?',
                         'La session enregistrée sera effacée. Vous devrez saisir votre mot de passe pour revenir.',
-                      ))
+                      )) {
                         return;
-                      if (context.mounted)
+                      }
+                      if (context.mounted) {
                         await ref
                             .read(sessionControllerProvider.notifier)
                             .logout();
+                      }
                     }
                   },
                   itemBuilder: (_) => const [
@@ -117,10 +119,11 @@ class AppShell extends ConsumerWidget {
                                 helpText:
                                     'Choisir une date dans le mois à afficher',
                               );
-                              if (date != null)
+                              if (date != null) {
                                 ref
                                     .read(selectedMonthProvider.notifier)
                                     .select(date);
+                              }
                             },
                             child: Text(
                               monthLabel(month),

@@ -32,14 +32,17 @@ class BackupService {
     ),
   );
   Future<FinanceData> decode(Uint8List bytes, String password) async {
-    if (bytes.length > 100 * 1024 * 1024)
+    if (bytes.length > 100 * 1024 * 1024) {
       throw const FormatException('Sauvegarde trop volumineuse.');
+    }
     final j = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    if (j['format'] != 'prinvesta-backup' || j['version'] != 1)
+    if (j['format'] != 'prinvesta-backup' || j['version'] != 1) {
       throw const FormatException('Sauvegarde Prinvesta non reconnue.');
+    }
     final iterations = j['iterations'] as int;
-    if (iterations < 10000 || iterations > 2000000)
+    if (iterations < 10000 || iterations > 2000000) {
       throw const FormatException('Paramètres de chiffrement invalides.');
+    }
     final key = await encryption.deriveKey(
       password,
       j['salt'],

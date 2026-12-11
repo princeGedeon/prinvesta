@@ -67,10 +67,11 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
     try {
       await ref.read(sessionControllerProvider.notifier).unlockWithBiometrics();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = e.toString().replaceFirst('FormatException: ', ''),
         );
+      }
     } finally {
       if (mounted) setState(() => _biometricBusy = false);
     }
@@ -91,11 +92,12 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
           .read(sessionControllerProvider.notifier)
           .unlock(profile, _password.text, remember: remember);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = e.toString().replaceFirst('FormatException: ', '');
         });
+      }
     }
   }
 
@@ -158,14 +160,16 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
       ],
       onSave: (v) async {
         final value = v['password'] as String;
-        if (value != v['confirm'])
+        if (value != v['confirm']) {
           throw const FormatException(
             'Les mots de passe ne correspondent pas.',
           );
-        if (value.length < 10)
+        }
+        if (value.length < 10) {
           throw const FormatException(
             'Le mot de passe doit contenir au moins 10 caractères.',
           );
+        }
         name = v['name'] as String;
         password = value;
       },
@@ -176,13 +180,14 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
           .read(sessionControllerProvider.notifier)
           .create(name!, password!, data);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceFirst('FormatException: ', '')),
             backgroundColor: AppColors.danger,
           ),
         );
+      }
     }
   }
 

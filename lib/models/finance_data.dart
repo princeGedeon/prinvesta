@@ -75,8 +75,9 @@ class FinanceData {
     'reviews': reviews.map((e) => e.toJson()).toList(),
   };
   factory FinanceData.fromJson(Map<String, dynamic> j) {
-    if (j['schemaVersion'] != 1)
+    if (j['schemaVersion'] != 1) {
       throw const FormatException('Version de données non prise en charge.');
+    }
     List<T> read<T>(String key, T Function(Map<String, dynamic>) parser) =>
         (j[key] as List)
             .map((e) => parser(Map<String, dynamic>.from(e)))

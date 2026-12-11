@@ -110,7 +110,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
               padding: EdgeInsets.zero,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  if (constraints.maxWidth < 750)
+                  if (constraints.maxWidth < 750) {
                     return Column(
                       children: [
                         for (final t in rows.take(_limit))
@@ -140,6 +140,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
                           ),
                       ],
                     );
+                  }
                   return SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
@@ -266,7 +267,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       'Supprimer cette opération ?',
       'Les soldes, budgets et engagements seront recalculés.',
     )) {
-      if (context.mounted)
+      if (context.mounted) {
         await perform(
           context,
           () => ref
@@ -274,6 +275,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
               .deleteTransaction(t.id),
           success: 'Opération supprimée.',
         );
+      }
     }
   }
 }

@@ -130,15 +130,18 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
 
   void _adapt(FinanceData data) {
     final c = data.category(_categoryId), contracts = _contracts(data);
-    if (!contracts.any((e) => e.id == _commitmentId))
+    if (!contracts.any((e) => e.id == _commitmentId)) {
       _commitmentId = contracts.length == 1 ? contracts.single.id : null;
-    if (c.type == OperationType.savings && _destinationId == null)
+    }
+    if (c.type == OperationType.savings && _destinationId == null) {
       _destinationId = data.accounts
           .where((a) => a.isSavings && a.id != _accountId)
           .firstOrNull
           ?.id;
-    if (c.type != OperationType.savings && c.type != OperationType.transfer)
+    }
+    if (c.type != OperationType.savings && c.type != OperationType.transfer) {
       _destinationId = null;
+    }
   }
 
   Future<void> _save(FinanceData data) async {
@@ -151,10 +154,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       final today = DateTime.now();
       if (_date.isAfter(
         DateTime(today.year, today.month, today.day, 23, 59, 59),
-      ))
+      )) {
         throw const FormatException(
           'Le journal contient des opérations réalisées. Utilisez les engagements pour une échéance future.',
         );
+      }
       final contract = data.commitments
           .where((c) => c.id == _commitmentId)
           .firstOrNull;
@@ -180,11 +184,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       await ref.read(financeControllerProvider.notifier).saveTransaction(t);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = e.toString().replaceFirst('FormatException: ', '');
         });
+      }
     }
   }
 

@@ -86,12 +86,13 @@ class _RecordEditorState extends State<_RecordEditor> {
         FieldKind.toggle,
         FieldKind.choice,
         FieldKind.date,
-      ].contains(f.kind))
+      ].contains(f.kind)) {
         _controllers[f.key] = TextEditingController(
           text: f.kind == FieldKind.money && f.initial is num
               ? moneyInput((f.initial! as num).round(), currency: f.currency)
               : f.initial?.toString() ?? '',
         );
+      }
     }
   }
 
@@ -114,11 +115,12 @@ class _RecordEditorState extends State<_RecordEditor> {
       await widget.onSave(_values);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = e.toString().replaceFirst('FormatException: ', '');
         });
+      }
     }
   }
 
@@ -158,7 +160,7 @@ class _RecordEditorState extends State<_RecordEditor> {
     ),
   );
   Widget _field(EditorField f) {
-    if (f.kind == FieldKind.toggle)
+    if (f.kind == FieldKind.toggle) {
       return SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(f.label),
@@ -166,7 +168,8 @@ class _RecordEditorState extends State<_RecordEditor> {
         value: _values[f.key] as bool? ?? false,
         onChanged: _busy ? null : (v) => setState(() => _values[f.key] = v),
       );
-    if (f.kind == FieldKind.choice)
+    }
+    if (f.kind == FieldKind.choice) {
       return DropdownButtonFormField<String>(
         initialValue: _values[f.key] as String?,
         isExpanded: true,
@@ -183,7 +186,8 @@ class _RecordEditorState extends State<_RecordEditor> {
         validator: (v) =>
             f.required && v == null ? 'Choisissez une valeur.' : null,
       );
-    if (f.kind == FieldKind.date)
+    }
+    if (f.kind == FieldKind.date) {
       return FormField<DateTime>(
         initialValue: _values[f.key] as DateTime?,
         validator: (v) =>
@@ -218,6 +222,7 @@ class _RecordEditorState extends State<_RecordEditor> {
           ),
         ),
       );
+    }
     return TextFormField(
       controller: _controllers[f.key],
       enabled: !_busy,
@@ -239,8 +244,9 @@ class _RecordEditorState extends State<_RecordEditor> {
           ? const TextInputType.numberWithOptions(signed: true, decimal: true)
           : TextInputType.text,
       validator: (v) {
-        if (v == null || v.trim().isEmpty)
+        if (v == null || v.trim().isEmpty) {
           return f.required ? 'Ce champ est obligatoire.' : null;
+        }
         if ([FieldKind.money, FieldKind.integer].contains(f.kind)) {
           try {
             parseMoney(

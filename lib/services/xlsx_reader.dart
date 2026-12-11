@@ -8,8 +8,9 @@ import 'package:xml/xml.dart';
 /// Lecture OOXML en mémoire. Aucun VBA, formule ou lien externe n'est exécuté.
 class XlsxReader {
   XlsxReader(Uint8List bytes) {
-    if (bytes.length > 20 * 1024 * 1024)
+    if (bytes.length > 20 * 1024 * 1024) {
       throw const FormatException('Le classeur dépasse 20 Mo.');
+    }
     final archive = ZipDecoder().decodeBytes(bytes, verify: true);
     if (archive.files.length > 4000 ||
         archive.files.fold<int>(0, (s, f) => s + f.size) > 100 * 1024 * 1024) {
@@ -52,13 +53,15 @@ class XlsxReader {
   Iterable<String> get sheetNames => _sheetPaths.keys;
   XmlDocument _xml(String path) {
     final file = _files[path];
-    if (file == null)
+    if (file == null) {
       throw FormatException('Élément du classeur manquant : $path.');
+    }
     final content = utf8.decode(file.content as List<int>);
-    if (content.contains('<!DOCTYPE') || content.contains('<!ENTITY'))
+    if (content.contains('<!DOCTYPE') || content.contains('<!ENTITY')) {
       throw const FormatException(
         'Les déclarations XML externes ne sont pas autorisées.',
       );
+    }
     return XmlDocument.parse(content);
   }
 
@@ -74,8 +77,9 @@ class XlsxReader {
     final raw = cell.getElement('v')?.innerText ?? '';
     if (cell.getAttribute('t') == 'e') return '';
     if (cell.getAttribute('t') == 's') return _strings[int.parse(raw)];
-    if (cell.getAttribute('t') == 'inlineStr')
+    if (cell.getAttribute('t') == 'inlineStr') {
       return cell.findAllElements('t').map((e) => e.innerText).join();
+    }
     return raw;
   }
 

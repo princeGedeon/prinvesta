@@ -144,8 +144,9 @@ class CommitmentsView extends ConsumerWidget {
                           ),
                           PopupMenuButton<String>(
                             onSelected: (v) async {
-                              if (v == 'edit')
+                              if (v == 'edit') {
                                 await _edit(context, ref, data, existing: c);
+                              }
                               if (v == 'delete' &&
                                   context.mounted &&
                                   await confirm(
@@ -153,7 +154,7 @@ class CommitmentsView extends ConsumerWidget {
                                     'Supprimer cette fiche ?',
                                     'Seules les fiches sans opération liée peuvent être supprimées.',
                                   )) {
-                                if (context.mounted)
+                                if (context.mounted) {
                                   await perform(
                                     context,
                                     () => ref
@@ -162,6 +163,7 @@ class CommitmentsView extends ConsumerWidget {
                                         )
                                         .deleteCommitment(c.id),
                                   );
+                                }
                               }
                             },
                             itemBuilder: (_) => const [

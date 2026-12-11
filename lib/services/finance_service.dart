@@ -125,11 +125,13 @@ class FinanceService {
     if (account.openingDate.isAfter(asOf)) return 0;
     var balance = account.openingBalance;
     for (final t in data.transactions) {
-      if (!t.date.isAfter(account.openingDate) || t.date.isAfter(asOf))
+      if (!t.date.isAfter(account.openingDate) || t.date.isAfter(asOf)) {
         continue;
+      }
       final type = data.category(t.categoryId).type;
-      if (t.accountId == account.id)
+      if (t.accountId == account.id) {
         balance += type.incoming ? t.amount : -t.amount;
+      }
       if (t.destinationAccountId == account.id) {
         final source = data.account(t.accountId).currency;
         balance += convert(data, t.amount, source, account.currency);
@@ -155,12 +157,14 @@ class FinanceService {
     final rates = <String, int>{};
     for (final t in data.transactions) {
       if (t.date.isAfter(through) ||
-          t.date.isBefore(from ?? data.settings.startDate))
+          t.date.isBefore(from ?? data.settings.startDate)) {
         continue;
+      }
       final c = data.category(t.categoryId);
       if (c.type != OperationType.income ||
-          !(t.titheEligibleOverride ?? c.titheEligible))
+          !(t.titheEligibleOverride ?? c.titheEligible)) {
         continue;
+      }
       final rate = data.settings.rateAt(t.date);
       final key = '${t.date.year}-${t.date.month}-$rate';
       final amount = transactionToBase(data, t);
@@ -177,8 +181,9 @@ class FinanceService {
     if (!c.active) return [];
     final start = monthOf(month), end = endOfMonth(month);
     if (c.startDate.isAfter(end)) return [];
-    if (c.frequency == Frequency.once)
+    if (c.frequency == Frequency.once) {
       return sameMonth(c.startDate, month) ? [c.startDate] : [];
+    }
     if (c.frequency == Frequency.daily || c.frequency == Frequency.weekly) {
       final step = c.frequency == Frequency.daily ? 1 : 7;
       var d = DateTime(c.startDate.year, c.startDate.month, c.startDate.day);
@@ -218,8 +223,9 @@ class FinanceService {
     if (t.commitmentId != null) return t.commitmentId == c.id;
     if (c.type == CommitmentType.loan ||
         c.type == CommitmentType.debt ||
-        c.type == CommitmentType.tontine)
+        c.type == CommitmentType.tontine) {
       return false;
+    }
     return t.categoryId == c.categoryId &&
         data.commitments
                 .where((e) => e.categoryId == c.categoryId && e.type == c.type)
@@ -453,8 +459,9 @@ class FinanceService {
     void unique(Iterable<String> ids, String label) {
       final values = ids.toList();
       if (values.toSet().length != values.length ||
-          values.any((e) => e.isEmpty))
+          values.any((e) => e.isEmpty)) {
         throw FormatException('$label : identifiants invalides ou dupliqués.');
+      }
     }
 
     unique(data.accounts.map((e) => e.id), 'Comptes');
@@ -488,8 +495,9 @@ class FinanceService {
       );
     }
     for (final b in data.budgets) {
-      if (!categories.contains(b.categoryId) || b.amount < 0)
+      if (!categories.contains(b.categoryId) || b.amount < 0) {
         throw const FormatException('Budget invalide.');
+      }
     }
     for (final p in data.plannedOperations) {
       if (!categories.contains(p.categoryId) ||
@@ -531,19 +539,24 @@ class FinanceService {
         CommitmentType.loan => OperationType.loan,
         CommitmentType.debt => OperationType.debtRepayment,
       };
-      if (data.category(c.categoryId).type != expected)
+      if (data.category(c.categoryId).type != expected) {
         throw const FormatException('Catégorie incompatible avec cette fiche.');
+      }
     }
     for (final t in data.transactions) {
-      if (!categories.contains(t.categoryId) || !accounts.contains(t.accountId))
+      if (!categories.contains(t.categoryId) ||
+          !accounts.contains(t.accountId)) {
         throw const FormatException('Compte ou catégorie introuvable.');
+      }
       final type = data.category(t.categoryId).type;
-      if (!validDate(t.date))
+      if (!validDate(t.date)) {
         throw const FormatException('Date d’opération invalide.');
+      }
       if (t.amount == 0 ||
           t.amount.abs() > 9000000000000 ||
-          (t.amount < 0 && type != OperationType.savings))
+          (t.amount < 0 && type != OperationType.savings)) {
         throw const FormatException('Montant invalide.');
+      }
       if ((type == OperationType.transfer || type == OperationType.savings) &&
           (t.destinationAccountId == null ||
               !accounts.contains(t.destinationAccountId) ||
@@ -554,8 +567,9 @@ class FinanceService {
       }
       if (type != OperationType.transfer &&
           type != OperationType.savings &&
-          t.destinationAccountId != null)
+          t.destinationAccountId != null) {
         throw const FormatException('Compte destinataire non autorisé.');
+      }
       if (type == OperationType.savings &&
           (!data.accounts
                   .firstWhere((a) => a.id == t.destinationAccountId)
@@ -565,10 +579,11 @@ class FinanceService {
           'Un versement d’épargne relie un compte courant à un compte épargne.',
         );
       }
-      if (type.needsCommitment && !contracts.containsKey(t.commitmentId))
+      if (type.needsCommitment && !contracts.containsKey(t.commitmentId)) {
         throw const FormatException(
           'Choisissez la fiche de prêt, dette ou tontine.',
         );
+      }
       if (t.commitmentId != null) {
         final c = contracts[t.commitmentId];
         if (c == null) throw const FormatException('Engagement introuvable.');
@@ -582,10 +597,11 @@ class FinanceService {
           OperationType.savings => CommitmentType.savingsGoal,
           _ => CommitmentType.fixedCharge,
         };
-        if (c.type != expected)
+        if (c.type != expected) {
           throw const FormatException(
             'La fiche ne correspond pas au type d’opération.',
           );
+        }
         if ((type == OperationType.savings || type == OperationType.expense) &&
             c.categoryId != t.categoryId) {
           throw const FormatException(
@@ -627,12 +643,14 @@ class FinanceService {
           s.wantsPercent,
           s.savingsPercent,
           s.donationsPercent,
-        ].any((n) => n < 0))
+        ].any((n) => n < 0)) {
       throw const FormatException(
         'La répartition budgétaire doit totaliser 100 %.',
       );
-    if (data.reviews.any((r) => r.rating < 0 || r.rating > 10))
+    }
+    if (data.reviews.any((r) => r.rating < 0 || r.rating > 10)) {
       throw const FormatException('La note doit être comprise entre 0 et 10.');
+    }
   }
 }
 

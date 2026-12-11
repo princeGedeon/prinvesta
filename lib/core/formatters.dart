@@ -9,7 +9,7 @@ String money(num value, {Currency currency = Currency.xof}) {
     locale: 'fr_FR',
     decimalDigits: currency.decimals,
   ).format(major);
-  return '${formatted} ${currency.symbol}';
+  return '$formatted ${currency.symbol}';
 }
 
 /// Saisie compacte d'un montant : sans séparateur de milliers.

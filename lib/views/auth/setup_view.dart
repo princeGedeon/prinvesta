@@ -59,11 +59,12 @@ class _SetupViewState extends ConsumerState<SetupView> {
     final types = available
         ? await service.availableTypes()
         : const <BiometricType>[];
-    if (mounted)
+    if (mounted) {
       setState(() {
         _biometricAvailable = available;
         _biometricTypes = types;
       });
+    }
   }
 
   String get _biometricLabel {
@@ -110,10 +111,11 @@ class _SetupViewState extends ConsumerState<SetupView> {
     });
     try {
       var notifications = _notifications;
-      if (notifications)
+      if (notifications) {
         notifications = await ref
             .read(notificationServiceProvider)
             .requestPermission();
+      }
       final rateSettings = SettingsModel(startDate: _start);
       final arrearsBase = const FinanceService().amountToBase(
         FinanceData(settings: rateSettings),
@@ -148,16 +150,18 @@ class _SetupViewState extends ConsumerState<SetupView> {
       await ref
           .read(sessionControllerProvider.notifier)
           .create(_name.text, _password.text, data);
-      if (_biometric)
+      if (_biometric) {
         await ref
             .read(sessionControllerProvider.notifier)
             .setBiometricEnabled(true);
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = e.toString().replaceFirst('FormatException: ', '');
         });
+      }
     }
   }
 

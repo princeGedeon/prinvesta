@@ -81,10 +81,11 @@ class SettingsView extends ConsumerWidget {
                         final granted = await ref
                             .read(notificationServiceProvider)
                             .requestPermission();
-                        if (!granted)
+                        if (!granted) {
                           throw const FormatException(
                             'Autorisez les notifications dans les paramètres Android.',
                           );
+                        }
                         await ref.read(notificationServiceProvider).test();
                       }, success: 'Notification de test demandée au système.'),
                       child: const Text('Tester une notification'),
@@ -415,10 +416,13 @@ class SettingsView extends ConsumerWidget {
       ],
       onSave: (v) async {
         if (v['notificationsEnabled'] == true && !s.notificationsEnabled) {
-          if (!await ref.read(notificationServiceProvider).requestPermission())
+          if (!await ref
+              .read(notificationServiceProvider)
+              .requestPermission()) {
             throw const FormatException(
               'Les notifications n’ont pas été autorisées. Le centre de rappels reste disponible.',
             );
+          }
         }
         await ref
             .read(financeControllerProvider.notifier)
@@ -531,11 +535,12 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
     final types = available
         ? await service.availableTypes()
         : const <BiometricType>[];
-    if (mounted)
+    if (mounted) {
       setState(() {
         _biometricAvailable = available;
         _types = types;
       });
+    }
   }
 
   String get _biometricLabel {
@@ -620,8 +625,9 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
                           context,
                           'Se déconnecter de cet appareil ?',
                           'La session enregistrée sera effacée. Vous devrez saisir votre mot de passe pour revenir. Vos données restent sur l’appareil.',
-                        ))
+                        )) {
                           return;
+                        }
                         await ref
                             .read(sessionControllerProvider.notifier)
                             .logout();

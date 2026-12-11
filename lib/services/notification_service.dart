@@ -69,8 +69,9 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.areNotificationsEnabled();
-    if (enabled == false)
+    if (enabled == false) {
       return 'Les notifications sont refusées par Android. Les rappels restent accessibles dans l’application.';
+    }
     final now = DateTime.now();
     final reminders = const ReminderService().build(data, now);
     for (final reminder in reminders.take(60)) {

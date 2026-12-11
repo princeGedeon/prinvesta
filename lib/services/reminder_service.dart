@@ -130,8 +130,9 @@ class ReminderService {
     DateTime now,
   ) {
     final snoozed = settings.snoozedUntil[reminder.id];
-    if (snoozed != null && DateTime.parse(snoozed).isAfter(now))
+    if (snoozed != null && DateTime.parse(snoozed).isAfter(now)) {
       return DateTime.parse(snoozed);
+    }
     final before = reminder.dueDate.subtract(
       Duration(days: reminder.id.startsWith('daily-') ? 0 : settings.leadDays),
     );
@@ -143,13 +144,14 @@ class ReminderService {
     );
     if (!time.isAfter(now)) {
       time = DateTime(now.year, now.month, now.day, settings.reminderHour);
-      if (!time.isAfter(now))
+      if (!time.isAfter(now)) {
         time = DateTime(
           now.year,
           now.month,
           now.day + 1,
           settings.reminderHour,
         );
+      }
     }
     return time;
   }

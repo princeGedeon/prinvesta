@@ -158,8 +158,9 @@ class PlanningView extends ConsumerWidget {
       context,
       'Comptabiliser cette échéance ?',
       '${moneyBase(data, occurrence.plan.amount)} seront ajoutés au journal le ${shortDate(occurrence.date)} depuis ${account.name} (${category.name}).',
-    ))
+    )) {
       return;
+    }
     if (!context.mounted) return;
     await perform(
       context,
@@ -179,8 +180,9 @@ class PlanningView extends ConsumerWidget {
       context,
       'Supprimer cette planification ?',
       'Les opérations déjà comptabilisées restent dans le journal.',
-    ))
+    )) {
       return;
+    }
     if (!context.mounted) return;
     await perform(
       context,

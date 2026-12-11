@@ -25,8 +25,9 @@ class ExcelImportService {
     final reader = XlsxReader(bytes);
     if (reader.sheetNames.contains('Prinvesta données')) {
       final cells = reader.sheet('Prinvesta données');
-      if (cells['A1'] != 'prinvesta-json-v1')
+      if (cells['A1'] != 'prinvesta-json-v1') {
         throw const FormatException('Format Prinvesta inconnu.');
+      }
       final chunks = <String>[];
       for (var row = 2; cells.containsKey('B$row'); row++) {
         chunks.add(cells['B$row']!);
@@ -50,8 +51,9 @@ class ExcelImportService {
     int number(String? s) {
       if (s == null || s.isEmpty) return 0;
       final n = double.tryParse(s);
-      if (n == null || !n.isFinite || n != n.roundToDouble())
+      if (n == null || !n.isFinite || n != n.roundToDouble()) {
         throw FormatException('Montant non entier : $s');
+      }
       return n.toInt();
     }
 
@@ -108,10 +110,11 @@ class ExcelImportService {
     }
     final dashboard = reader.sheet('Tableau de bord');
     final snapshot = reader.date(dashboard['G34']);
-    if (snapshot == null)
+    if (snapshot == null) {
       warnings.add(
         'Date des soldes absente : les soldes seront datés d’aujourd’hui. Vérifiez-les après import.',
       );
+    }
     final balanceDate = snapshot ?? DateTime.now();
     final mobileBalance = number(dashboard['G15']);
     final accounts = [
@@ -187,8 +190,9 @@ class ExcelImportService {
       final category = categoryByName[key(row['Objectif'] ?? '')];
       if (category == null ||
           (number(row['Montant cible']) == 0 &&
-              (row['Mon projet'] ?? '').isEmpty))
+              (row['Mon projet'] ?? '').isEmpty)) {
         continue;
+      }
       commitments.add(
         CommitmentModel(
           id: const Uuid().v4(),
@@ -260,13 +264,19 @@ class ExcelImportService {
     var rowIndex = 5;
     for (final row in reader.table('tJournal', 'Journal')) {
       rowIndex++;
-      if (['Date', 'Catégorie', 'Montant'].every((k) => (row[k] ?? '').isEmpty))
+      if ([
+        'Date',
+        'Catégorie',
+        'Montant',
+      ].every((k) => (row[k] ?? '').isEmpty)) {
         continue;
+      }
       try {
         final category = categoryByName[key(row['Catégorie'] ?? '')];
         final date = reader.date(row['Date']);
-        if (category == null || date == null)
+        if (category == null || date == null) {
           throw const FormatException('Date ou catégorie invalide.');
+        }
         final payment = row['Paiement'] ?? '';
         final isCash = payment.contains('Espèces') || payment.contains('Cash');
         final isMobile =
@@ -292,8 +302,9 @@ class ExcelImportService {
           final matching = commitments
               .where((c) => c.type == contractType && key(c.name) == key(party))
               .toList();
-          if (matching.length != 1)
+          if (matching.length != 1) {
             throw FormatException('Fiche absente ou ambiguë pour « $party ».');
+          }
           contract = matching.single;
         } else {
           final matching = commitments
@@ -350,8 +361,9 @@ class ExcelImportService {
         "Ce qui s'est bien passé",
         'Dépenses que je regrette',
         'Mesures pour le mois prochain',
-      ].every((k) => (row[k] ?? '').isEmpty))
+      ].every((k) => (row[k] ?? '').isEmpty)) {
         continue;
+      }
       DateTime? month;
       try {
         month = DateFormat('MMMM yyyy', 'fr_FR').parseLoose(row['Mois']!);

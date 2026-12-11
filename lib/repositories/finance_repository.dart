@@ -35,8 +35,9 @@ class FinanceRepository {
       key,
       context: _context('meta', 'check'),
     );
-    if (clear != 'Prinvesta vault 1')
+    if (clear != 'Prinvesta vault 1') {
       throw const FormatException('Profil endommagé.');
+    }
   }
 
   Future<FinanceData> load() async {

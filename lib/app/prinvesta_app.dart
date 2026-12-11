@@ -71,15 +71,17 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
         final warning = await ref
             .read(notificationServiceProvider)
             .synchronize(data);
-        if (mounted && revision == _revision)
+        if (mounted && revision == _revision) {
           ref.read(notificationWarningProvider.notifier).set(warning);
+        }
       } catch (_) {
-        if (mounted && revision == _revision)
+        if (mounted && revision == _revision) {
           ref
               .read(notificationWarningProvider.notifier)
               .set(
                 'La programmation système a échoué. Vos échéances restent disponibles dans le centre de rappels.',
               );
+        }
       }
     });
   }

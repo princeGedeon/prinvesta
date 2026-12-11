@@ -14,9 +14,8 @@ import '../repositories/finance_repository.dart';
 import 'encryption_service.dart';
 
 class ProfileService {
-  ProfileService({Directory? directory, EncryptionService? encryption})
-    : _directory = directory,
-      encryption = encryption ?? EncryptionService();
+  ProfileService({this._directory, EncryptionService? encryption})
+    : encryption = encryption ?? EncryptionService();
   Directory? _directory;
   final EncryptionService encryption;
   Future<Directory> get directory async {
@@ -65,11 +64,13 @@ class ProfileService {
     ProfileModel profile,
     SecretKey key,
   ) async {
-    if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(profile.id))
+    if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(profile.id)) {
       throw const FormatException('Profil invalide.');
+    }
     final file = File(p.join((await directory).path, '${profile.id}.sqlite'));
-    if (!await file.exists())
+    if (!await file.exists()) {
       throw const FormatException('Base du profil introuvable.');
+    }
     final repo = FinanceRepository(
       AppDatabase(NativeDatabase.createInBackground(file)),
       key,
@@ -90,10 +91,11 @@ class ProfileService {
     String password,
     FinanceData data,
   ) async {
-    if (name.trim().isEmpty || password.length < 10)
+    if (name.trim().isEmpty || password.length < 10) {
       throw const FormatException(
         'Indiquez un nom et un mot de passe de 10 caractères minimum.',
       );
+    }
     final profile = ProfileModel(
       id: const Uuid().v4(),
       name: name.trim(),

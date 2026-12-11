@@ -183,10 +183,11 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                               ),
                             ],
                             onSave: (values) async {
-                              if ((values['amount'] as int) < 0)
+                              if ((values['amount'] as int) < 0) {
                                 throw const FormatException(
                                   'Le budget doit être positif.',
                                 );
+                              }
                               await ref
                                   .read(financeControllerProvider.notifier)
                                   .saveBudget(

@@ -27,10 +27,11 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
     try {
       await action();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = e.toString().replaceFirst('FormatException: ', ''),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,10 +76,11 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                             final uri = await ref
                                 .read(importExportControllerProvider)
                                 .export(format);
-                            if (uri != null && mounted)
+                            if (uri != null && mounted) {
                               setState(
                                 () => _message = 'Fichier enregistré : $uri',
                               );
+                            }
                           }),
                     icon: Icon(
                       format == 'prinvesta'
@@ -120,8 +122,9 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                           final preview = await ref
                               .read(importExportControllerProvider)
                               .previewExcel();
-                          if (preview != null && mounted)
+                          if (preview != null && mounted) {
                             setState(() => _preview = preview);
+                          }
                         }),
                   icon: const Icon(Icons.upload_file),
                   label: const Text('Choisir un Excel XLSX / XLSM'),
@@ -133,7 +136,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                           final bytes = await ref
                               .read(importExportControllerProvider)
                               .pick(['prinvesta']);
-                          if (bytes == null || !mounted) return;
+                          if (bytes == null || !context.mounted) return;
                           await showRecordEditor(
                             context,
                             title: 'Ouvrir la sauvegarde',
@@ -150,7 +153,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                                 bytes,
                                 v['password'],
                               );
-                              if (mounted)
+                              if (mounted) {
                                 setState(
                                   () => _preview = ImportPreview(
                                     data: data,
@@ -159,6 +162,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                                     ],
                                   ),
                                 );
+                              }
                             },
                           );
                         }),
@@ -216,18 +220,20 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                           context,
                           'Remplacer les données du profil ?',
                           'Une copie chiffrée de l’état actuel sera conservée localement. Les données du fichier sélectionné deviendront les données actives.',
-                        ))
+                        )) {
                           return;
+                        }
                         await _run(() async {
                           final path = await ref
                               .read(importExportControllerProvider)
                               .replaceWithSnapshot(_preview!.data);
-                          if (mounted)
+                          if (mounted) {
                             setState(() {
                               _preview = null;
                               _message =
                                   'Import terminé. Copie précédente conservée dans : $path';
                             });
+                          }
                         });
                       },
                 icon: const Icon(Icons.check),
