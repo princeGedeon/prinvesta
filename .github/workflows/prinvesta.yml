@@ -47,7 +47,9 @@ jobs:
         with:
           flutter-version: '3.50.1'
           channel: stable
-          cache: true
+          # Le cache du SDK peut restaurer une archive incomplète sur Windows
+          # (exit 127 au démarrage de Flutter). On télécharge donc le SDK.
+          cache: false
 
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
@@ -162,21 +164,6 @@ jobs:
 
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
-
-      - name: Install Android SDK components
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdkmanager_bin="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$sdkmanager_bin" ]]; then
-            sdkmanager_bin="$(command -v sdkmanager || true)"
-          fi
-          if [[ -z "$sdkmanager_bin" || ! -x "$sdkmanager_bin" ]]; then
-            echo "sdkmanager introuvable." >&2
-            exit 1
-          fi
-          yes | "$sdkmanager_bin" --licenses >/dev/null 2>&1 || true
-          "$sdkmanager_bin" "platforms;android-37" "ndk;28.2.13676358" >/dev/null
 
       - name: Read version
         id: version
