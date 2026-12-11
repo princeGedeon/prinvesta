@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/formatters.dart';
 import '../models/finance_data.dart';
@@ -106,6 +107,61 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
                 amount: b.amount,
               ),
             ),
+      ],
+    );
+  });
+  Future<void> savePlannedOperation(PlannedOperationModel value) => mutate(
+    (d) => d.copyWith(
+      plannedOperations: [
+        ...d.plannedOperations.where((e) => e.id != value.id),
+        value,
+      ],
+    ),
+  );
+  Future<void> deletePlannedOperation(String id) => mutate(
+    (d) => d.copyWith(
+      plannedOperations: d.plannedOperations.where((e) => e.id != id).toList(),
+    ),
+  );
+  Future<void> confirmPlannedOccurrence(
+    PlannedOperationModel plan,
+    DateTime occurrence,
+  ) => mutate((d) {
+    final category = d.category(plan.categoryId);
+    final account = d.account(plan.accountId);
+    final service = const FinanceService();
+    final amount = service.convert(
+      d,
+      plan.amount,
+      Currency.xof,
+      account.currency,
+    );
+    if (amount == 0) {
+      throw const FormatException(
+        'Le montant planifié est trop petit pour ce compte.',
+      );
+    }
+    final transaction = TransactionModel(
+      id: const Uuid().v4(),
+      date: DateTime(occurrence.year, occurrence.month, occurrence.day),
+      categoryId: plan.categoryId,
+      accountId: plan.accountId,
+      amount: amount,
+      payment: 'Virement',
+      note: plan.note,
+      essentialOverride: category.essential,
+      fixedOverride: category.fixed,
+      titheEligibleOverride: category.titheEligible,
+    );
+    final updated = plan.copyWith(
+      confirmedKeys: {...plan.confirmedKeys, plan.occurrenceKey(occurrence)},
+      active: plan.recurrence == PlanRecurrence.once ? false : plan.active,
+    );
+    return d.copyWith(
+      transactions: [...d.transactions, transaction],
+      plannedOperations: [
+        for (final p in d.plannedOperations)
+          if (p.id == plan.id) updated else p,
       ],
     );
   });

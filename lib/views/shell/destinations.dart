@@ -13,6 +13,7 @@ const appDestinations = <({String path, String label, IconData icon})>[
     label: 'Budgets et enveloppes',
     icon: Icons.donut_large_outlined,
   ),
+  (path: '/planning', label: 'Planification', icon: Icons.event_note_outlined),
   (
     path: '/commitments/fixedCharge',
     label: 'Charges fixes',

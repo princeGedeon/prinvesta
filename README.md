@@ -45,6 +45,21 @@ dîme et dons, comptes bancaires multiples et devises.
   paramètres ; elle sert aux totaux et aux nouveaux comptes sans changer la
   devise de chaque compte existant.
 
+## Planification
+
+- Un revenu, une charge ou un projet peut être planifié **sans entrer dans le
+  solde** : la planification reste une intention, séparée du journal.
+- Une planification peut être ponctuelle ou mensuelle. Le jour choisi est
+  conservé chaque mois et une date de fin facultative arrête la répétition.
+- Le tableau de bord affiche la projection du mois (revenus et paiements
+  planifiés, solde projeté) sans la confondre avec les opérations réalisées.
+- Quand l'échéance arrive, **Comptabiliser** crée la vraie opération dans le
+  journal, avec le compte et la catégorie prévus. L'échéance disparaît alors
+  des projections ; les opérations déjà comptabilisées restent intactes si la
+  planification est supprimée.
+- Les planifications sont incluses dans les sauvegardes et dans l'onglet
+  **Planification** de l'export Excel.
+
 ## Vérifications
 
 ```powershell

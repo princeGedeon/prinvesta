@@ -23,6 +23,9 @@ class DashboardView extends StatelessWidget {
     builder: (context, ref, data, month) {
       final finance = ref.read(financeServiceProvider),
           summary = finance.summarize(data, month);
+      final plannedIncome = finance.plannedIncome(data, month),
+          plannedExpense = finance.plannedExpense(data, month),
+          plannedCount = finance.plannedInMonth(data, month).length;
       final upcoming = ref.watch(remindersProvider).take(4).toList();
       final recent = finance.inMonth(data, month).toList()
         ..sort((a, b) => b.date.compareTo(a.date));
@@ -238,6 +241,16 @@ class DashboardView extends StatelessWidget {
               Metric(
                 'Patrimoine financier net',
                 moneyBase(data, summary.netWorth),
+              ),
+              Metric(
+                'Projection planifiée',
+                moneyBase(data, plannedIncome - plannedExpense),
+                detail: plannedCount == 0
+                    ? 'Aucune échéance ce mois'
+                    : '$plannedCount échéance(s) non comptabilisée(s)',
+                color: plannedIncome - plannedExpense < 0
+                    ? AppColors.amber
+                    : AppColors.blue,
               ),
             ],
           ),
@@ -493,233 +506,298 @@ class _MobileDashboard extends StatelessWidget {
   final WidgetRef ref;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mon tableau de bord',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    monthLabel(month),
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-            CurrencySwitcher(data: data, compact: true),
-            const SizedBox(width: 6),
-            IconButton.filledTonal(
-              onPressed: () => context.go('/more'),
-              icon: const Icon(Icons.grid_view_outlined),
-              tooltip: 'Plus d’outils',
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.ink,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final finance = ref.read(financeServiceProvider);
+    final plannedCount = finance.plannedInMonth(data, month).length;
+    final plannedNet =
+        finance.plannedIncome(data, month) -
+        finance.plannedExpense(data, month);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          Row(
             children: [
-              const Text(
-                'Disponible',
-                style: TextStyle(color: Color(0xFFB4C7E0), fontSize: 13),
-              ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  moneyBase(data, summary.available),
-                  style: TextStyle(
-                    color: summary.available < 0
-                        ? const Color(0xFFFFB8BF)
-                        : Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.2,
-                  ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mon tableau de bord',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      monthLabel(month),
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MobileMetric(
-                      'Revenus',
-                      moneyBase(data, summary.income),
-                      const Color(0xFF9BE3B8),
-                    ),
-                  ),
-                  Expanded(
-                    child: _MobileMetric(
-                      'Dépenses',
-                      moneyBase(data, summary.expenses),
-                      const Color(0xFFFFB8BF),
-                    ),
-                  ),
-                ],
+              CurrencySwitcher(data: data, compact: true),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                onPressed: () => context.go('/more'),
+                icon: const Icon(Icons.grid_view_outlined),
+                tooltip: 'Plus d’outils',
               ),
             ],
           ),
-        ),
-        FilledButton.icon(
-          onPressed: () =>
-              _pickCategory(context, data, title: 'Que voulez-vous ajouter ?'),
-          icon: const Icon(Icons.add),
-          label: const Text('Ajouter une opération'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-        ),
-        Text(
-          'Ajouter rapidement',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 2.2,
-          children: [
-            _QuickAction(
-              icon: Icons.call_received,
-              label: 'Revenu',
-              color: AppColors.green,
-              onTap: () => _pickCategory(
-                context,
-                data,
-                type: OperationType.income,
-                title: 'Choisir un revenu',
-              ),
-            ),
-            _QuickAction(
-              icon: Icons.shopping_bag_outlined,
-              label: 'Charge',
-              color: AppColors.blue,
-              onTap: () => _pickCategory(
-                context,
-                data,
-                type: OperationType.expense,
-                title: 'Choisir une charge',
-              ),
-            ),
-            _QuickAction(
-              icon: Icons.more_horiz,
-              label: 'Autre',
-              color: AppColors.amber,
-              onTap: () =>
-                  _pickCategory(context, data, title: 'Choisir une catégorie'),
-            ),
-            _QuickAction(
-              icon: Icons.swap_horiz,
-              label: 'Transfert',
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
               color: AppColors.ink,
-              onTap: () => _pickCategory(
-                context,
-                data,
-                type: OperationType.transfer,
-                title: 'Choisir un transfert',
-              ),
+              borderRadius: BorderRadius.circular(18),
             ),
-            _QuickAction(
-              icon: Icons.savings_outlined,
-              label: 'Épargne',
-              color: AppColors.blue,
-              onTap: () => _pickCategory(
-                context,
-                data,
-                type: OperationType.savings,
-                title: 'Choisir une épargne',
-              ),
-            ),
-            _QuickAction(
-              icon: Icons.volunteer_activism_outlined,
-              label: 'Don',
-              color: AppColors.amber,
-              onTap: () => _pickCategory(
-                context,
-                data,
-                type: OperationType.donation,
-                title: 'Choisir un don',
-              ),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Dernières opérations',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.go('/transactions'),
-              child: const Text('Tout voir'),
-            ),
-          ],
-        ),
-        if (recent.isEmpty)
-          const Surface(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
-              child: Text(
-                'Aucune opération pour ce mois. Ajoutez votre première opération.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          )
-        else
-          Surface(
-            padding: EdgeInsets.zero,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final t in recent.take(6))
-                  ListTile(
-                    title: Text(data.category(t.categoryId).name),
-                    subtitle: Text(
-                      '${shortDate(t.date)} · ${data.account(t.accountId).name}',
+                const Text(
+                  'Disponible',
+                  style: TextStyle(color: Color(0xFFB4C7E0), fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    moneyBase(data, summary.available),
+                    style: TextStyle(
+                      color: summary.available < 0
+                          ? const Color(0xFFFFB8BF)
+                          : Colors.white,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.2,
                     ),
-                    trailing: Text(
-                      money(
-                        t.amount,
-                        currency: data.account(t.accountId).currency,
-                      ),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: data.category(t.categoryId).type.incoming
-                            ? AppColors.green
-                            : AppColors.ink,
-                      ),
-                    ),
-                    onTap: () => _details(context, t),
                   ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MobileMetric(
+                        'Revenus',
+                        moneyBase(data, summary.income),
+                        const Color(0xFF9BE3B8),
+                      ),
+                    ),
+                    Expanded(
+                      child: _MobileMetric(
+                        'Dépenses',
+                        moneyBase(data, summary.expenses),
+                        const Color(0xFFFFB8BF),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-        OutlinedButton.icon(
-          onPressed: () => context.go('/more'),
-          icon: const Icon(Icons.grid_view_outlined),
-          label: const Text('Voir tous les outils'),
-        ),
-      ],
-    ),
-  );
+          FilledButton.icon(
+            onPressed: () => _pickCategory(
+              context,
+              data,
+              title: 'Que voulez-vous ajouter ?',
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter une opération'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+          Text(
+            'Ajouter rapidement',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.2,
+            children: [
+              _QuickAction(
+                icon: Icons.call_received,
+                label: 'Revenu',
+                color: AppColors.green,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  type: OperationType.income,
+                  title: 'Choisir un revenu',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.shopping_bag_outlined,
+                label: 'Charge',
+                color: AppColors.blue,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  type: OperationType.expense,
+                  title: 'Choisir une charge',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.more_horiz,
+                label: 'Autre',
+                color: AppColors.amber,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  title: 'Choisir une catégorie',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.swap_horiz,
+                label: 'Transfert',
+                color: AppColors.ink,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  type: OperationType.transfer,
+                  title: 'Choisir un transfert',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.savings_outlined,
+                label: 'Épargne',
+                color: AppColors.blue,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  type: OperationType.savings,
+                  title: 'Choisir une épargne',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.volunteer_activism_outlined,
+                label: 'Don',
+                color: AppColors.amber,
+                onTap: () => _pickCategory(
+                  context,
+                  data,
+                  type: OperationType.donation,
+                  title: 'Choisir un don',
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.event_note_outlined,
+                label: 'Planifier',
+                color: AppColors.green,
+                onTap: () => context.go('/planning'),
+              ),
+            ],
+          ),
+          Surface(
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF0FF),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.event_note_outlined,
+                    color: AppColors.blue,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Planification',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        plannedCount == 0
+                            ? 'Anticipez sans compter dans le solde.'
+                            : '$plannedCount échéance(s) · projection ${moneyBase(data, plannedNet)}',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/planning'),
+                  child: const Text('Ouvrir'),
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Dernières opérations',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/transactions'),
+                child: const Text('Tout voir'),
+              ),
+            ],
+          ),
+          if (recent.isEmpty)
+            const Surface(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 18),
+                child: Text(
+                  'Aucune opération pour ce mois. Ajoutez votre première opération.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          else
+            Surface(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final t in recent.take(6))
+                    ListTile(
+                      title: Text(data.category(t.categoryId).name),
+                      subtitle: Text(
+                        '${shortDate(t.date)} · ${data.account(t.accountId).name}',
+                      ),
+                      trailing: Text(
+                        money(
+                          t.amount,
+                          currency: data.account(t.accountId).currency,
+                        ),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: data.category(t.categoryId).type.incoming
+                              ? AppColors.green
+                              : AppColors.ink,
+                        ),
+                      ),
+                      onTap: () => _details(context, t),
+                    ),
+                ],
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: () => context.go('/more'),
+            icon: const Icon(Icons.grid_view_outlined),
+            label: const Text('Voir tous les outils'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _details(BuildContext context, TransactionModel transaction) {
     showTransactionDetails(context, ref, data, transaction);

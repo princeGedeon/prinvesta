@@ -72,6 +72,7 @@ class FinanceRepository {
       'transactions': <dynamic>[],
       'budgets': <dynamic>[],
       'commitments': <dynamic>[],
+      'plannedOperations': <dynamic>[],
       'reviews': <dynamic>[],
     };
     for (final row in rows) {
@@ -129,6 +130,7 @@ class FinanceRepository {
         'transactions',
         'budgets',
         'commitments',
+        'plannedOperations',
         'reviews',
       ]) {
         for (final item in j[collection] as List) {

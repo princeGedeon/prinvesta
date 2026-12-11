@@ -145,6 +145,32 @@ class ExportService {
       ],
     );
     sheet(
+      'Planification',
+      [
+        'Catégorie',
+        'Compte',
+        'Montant FCFA',
+        'Début',
+        'Répétition',
+        'Fin',
+        'Note',
+        'Active',
+      ],
+      [
+        for (final p in data.plannedOperations)
+          [
+            data.category(p.categoryId).name,
+            data.account(p.accountId).name,
+            p.amount,
+            shortDate(p.date),
+            p.recurrence.label,
+            p.endDate == null ? '' : shortDate(p.endDate!),
+            p.note,
+            p.active ? 'Oui' : 'Non',
+          ],
+      ],
+    );
+    sheet(
       'Catégories',
       ['Nom', 'Type', 'Rubrique', 'Groupe', 'Éligible dîme'],
       [

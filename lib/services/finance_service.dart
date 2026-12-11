@@ -31,6 +31,12 @@ class FinanceSummary {
   final Map<String, int> reserves;
 }
 
+class PlannedOccurrence {
+  const PlannedOccurrence(this.plan, this.date);
+  final PlannedOperationModel plan;
+  final DateTime date;
+}
+
 /// Moteur pur : aucune dépendance Flutter, SQLite ou notification.
 class FinanceService {
   const FinanceService();
@@ -40,6 +46,27 @@ class FinanceService {
   ).subtract(const Duration(microseconds: 1));
   Iterable<TransactionModel> inMonth(FinanceData data, DateTime month) =>
       data.transactions.where((t) => sameMonth(t.date, month));
+
+  /// Échéances planifiées du mois, sans jamais les compter dans le solde.
+  List<PlannedOccurrence> plannedInMonth(FinanceData data, DateTime month) {
+    final result = <PlannedOccurrence>[];
+    for (final plan in data.plannedOperations) {
+      final date = plan.occurrenceIn(month);
+      if (date != null) result.add(PlannedOccurrence(plan, date));
+    }
+    result.sort((a, b) => a.date.compareTo(b.date));
+    return result;
+  }
+
+  int plannedIncome(FinanceData data, DateTime month) =>
+      plannedInMonth(data, month)
+          .where((e) => data.category(e.plan.categoryId).type.incoming)
+          .fold(0, (sum, e) => sum + e.plan.amount);
+
+  int plannedExpense(FinanceData data, DateTime month) =>
+      plannedInMonth(data, month)
+          .where((e) => !data.category(e.plan.categoryId).type.incoming)
+          .fold(0, (sum, e) => sum + e.plan.amount);
 
   /// Taux de conversion d'une devise vers la devise de référence (FCFA).
   double rateToBase(FinanceData data, Currency currency) => switch (currency) {
@@ -435,6 +462,7 @@ class FinanceService {
     unique(data.transactions.map((e) => e.id), 'Opérations');
     unique(data.commitments.map((e) => e.id), 'Engagements');
     unique(data.budgets.map((e) => e.id), 'Budgets');
+    unique(data.plannedOperations.map((e) => e.id), 'Planifications');
     unique(data.reviews.map((e) => e.id), 'Bilans');
     final accounts = data.accounts.map((e) => e.id).toSet();
     final categories = data.categories.map((e) => e.id).toSet();
@@ -462,6 +490,26 @@ class FinanceService {
     for (final b in data.budgets) {
       if (!categories.contains(b.categoryId) || b.amount < 0)
         throw const FormatException('Budget invalide.');
+    }
+    for (final p in data.plannedOperations) {
+      if (!categories.contains(p.categoryId) ||
+          !accounts.contains(p.accountId) ||
+          p.amount <= 0 ||
+          !validDate(p.date) ||
+          (p.endDate != null &&
+              (!validDate(p.endDate!) || p.endDate!.isBefore(p.date)))) {
+        throw const FormatException('Planification invalide.');
+      }
+      if (![
+        OperationType.income,
+        OperationType.expense,
+        OperationType.donation,
+        OperationType.family,
+      ].contains(data.category(p.categoryId).type)) {
+        throw const FormatException(
+          'Cette catégorie ne peut pas être planifiée directement.',
+        );
+      }
     }
     for (final c in data.commitments) {
       if (!categories.contains(c.categoryId) ||

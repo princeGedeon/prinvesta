@@ -1,0 +1,418 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../app/app_theme.dart';
+import '../../controllers/finance_controller.dart';
+import '../../core/formatters.dart';
+import '../../models/finance_data.dart';
+import '../../services/finance_service.dart';
+import '../widgets/category_visuals.dart';
+import '../widgets/page_widgets.dart';
+import '../widgets/record_editor.dart';
+
+class PlanningView extends ConsumerWidget {
+  const PlanningView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef _) => FinanceBody(
+    builder: (context, ref, data, month) {
+      final service = ref.read(financeServiceProvider);
+      final occurrences = service.plannedInMonth(data, month);
+      final income = service.plannedIncome(data, month);
+      final expense = service.plannedExpense(data, month);
+      final activePlans = data.plannedOperations.where((p) => p.active).toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+      return PageContent(
+        children: [
+          PageHeading(
+            'Planification',
+            'Anticipez un revenu, une charge ou un projet. Rien n’est compté dans le solde tant que vous ne confirmez pas l’échéance dans le journal.',
+            action: FilledButton.icon(
+              onPressed: () => _edit(context, ref, data),
+              icon: const Icon(Icons.add),
+              label: const Text('Nouvelle planification'),
+            ),
+          ),
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [
+              Metric(
+                'Revenus planifiés',
+                moneyBase(data, income),
+                color: AppColors.green,
+              ),
+              Metric(
+                'Paiements planifiés',
+                moneyBase(data, expense),
+                color: AppColors.amber,
+              ),
+              Metric(
+                'Solde projeté du mois',
+                moneyBase(data, income - expense),
+                color: income - expense < 0 ? AppColors.danger : AppColors.blue,
+                detail: 'Hors opérations déjà réalisées',
+              ),
+            ],
+          ),
+          const InfoBanner(
+            'Une planification est une intention, pas une opération. Quand la date arrive, utilisez « Comptabiliser » pour créer la vraie opération dans le journal. Une planification mensuelle réapparaît automatiquement chaque mois à la même date.',
+          ),
+          if (occurrences.isEmpty)
+            EmptyState(
+              'Aucune échéance planifiée pour ${monthLabel(month)}',
+              'Ajoutez un revenu fixe, un paiement ou un projet. Vous pourrez le confirmer le moment venu.',
+              icon: Icons.event_note_outlined,
+              action: FilledButton.icon(
+                onPressed: () => _edit(context, ref, data),
+                icon: const Icon(Icons.add),
+                label: const Text('Planifier quelque chose'),
+              ),
+            )
+          else
+            Surface(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final occurrence in occurrences)
+                    _OccurrenceTile(
+                      data: data,
+                      occurrence: occurrence,
+                      onConfirm: () =>
+                          _confirmOccurrence(context, ref, data, occurrence),
+                      onEdit: () =>
+                          _edit(context, ref, data, plan: occurrence.plan),
+                      onDelete: () => _delete(context, ref, occurrence.plan),
+                    ),
+                ],
+              ),
+            ),
+          if (activePlans.isNotEmpty) ...[
+            Text(
+              'Projets actifs',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Surface(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final plan in activePlans)
+                    ListTile(
+                      leading: _CategoryDot(
+                        category: data.category(plan.categoryId),
+                      ),
+                      title: Text(data.category(plan.categoryId).name),
+                      subtitle: Text(
+                        '${plan.recurrence.label} · début ${shortDate(plan.date)}'
+                        '${plan.endDate == null ? '' : ' · fin ${shortDate(plan.endDate!)}'}',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            moneyBase(data, plan.amount),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Gérer ce projet',
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _edit(context, ref, data, plan: plan);
+                              } else if (value == 'delete') {
+                                _delete(context, ref, plan);
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Modifier'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Supprimer'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
+
+  Future<void> _confirmOccurrence(
+    BuildContext context,
+    WidgetRef ref,
+    FinanceData data,
+    PlannedOccurrence occurrence,
+  ) async {
+    final category = data.category(occurrence.plan.categoryId);
+    final account = data.account(occurrence.plan.accountId);
+    if (!await confirm(
+      context,
+      'Comptabiliser cette échéance ?',
+      '${moneyBase(data, occurrence.plan.amount)} seront ajoutés au journal le ${shortDate(occurrence.date)} depuis ${account.name} (${category.name}).',
+    ))
+      return;
+    if (!context.mounted) return;
+    await perform(
+      context,
+      () => ref
+          .read(financeControllerProvider.notifier)
+          .confirmPlannedOccurrence(occurrence.plan, occurrence.date),
+      success: 'Opération ajoutée au journal.',
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    PlannedOperationModel plan,
+  ) async {
+    if (!await confirm(
+      context,
+      'Supprimer cette planification ?',
+      'Les opérations déjà comptabilisées restent dans le journal.',
+    ))
+      return;
+    if (!context.mounted) return;
+    await perform(
+      context,
+      () => ref
+          .read(financeControllerProvider.notifier)
+          .deletePlannedOperation(plan.id),
+      success: 'Planification supprimée.',
+    );
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    FinanceData data, {
+    PlannedOperationModel? plan,
+  }) {
+    final categories = data.categories
+        .where(
+          (c) =>
+              !c.archived &&
+              [
+                OperationType.income,
+                OperationType.expense,
+                OperationType.donation,
+                OperationType.family,
+              ].contains(c.type),
+        )
+        .toList();
+    if (categories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aucune catégorie planifiable.')),
+      );
+      return Future.value();
+    }
+    final accounts = data.accounts;
+    if (accounts.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Créez d’abord un compte.')));
+      return Future.value();
+    }
+    final defaultAccount = accounts.firstWhere(
+      (a) => !a.isSavings,
+      orElse: () => accounts.first,
+    );
+    final initialCategory =
+        plan?.categoryId ??
+        categories
+            .firstWhere(
+              (c) => c.type == OperationType.expense,
+              orElse: () => categories.first,
+            )
+            .id;
+    final currency = data.settings.defaultCurrency;
+    return showRecordEditor(
+      context,
+      title: plan == null
+          ? 'Nouvelle planification'
+          : 'Modifier la planification',
+      description: 'Ces montants sont seulement prévus. Ils ne modifient ni le solde ni les opérations tant que vous ne confirmez pas l’échéance.',
+      fields: [
+        EditorField(
+          'category',
+          'Catégorie',
+          kind: FieldKind.choice,
+          initial: initialCategory,
+          choices: {for (final c in categories) c.id: c.name},
+        ),
+        EditorField(
+          'account',
+          'Compte prévu',
+          kind: FieldKind.choice,
+          initial: plan?.accountId ?? defaultAccount.id,
+          choices: {
+            for (final a in accounts) a.id: '${a.name} · ${a.currency.code}',
+          },
+        ),
+        EditorField(
+          'amount',
+          'Montant prévu en ${currency.label}',
+          kind: FieldKind.money,
+          initial: const FinanceService().baseToDisplay(
+            data,
+            plan?.amount ?? 0,
+          ),
+          currency: currency,
+        ),
+        EditorField(
+          'date',
+          'Date de l’échéance',
+          kind: FieldKind.date,
+          initial: plan?.date ?? DateTime.now(),
+          help: 'Pour une planification mensuelle, le jour de cette date sera conservé chaque mois.',
+        ),
+        EditorField(
+          'recurrence',
+          'Répétition',
+          kind: FieldKind.choice,
+          initial: (plan?.recurrence ?? PlanRecurrence.once).name,
+          choices: {for (final r in PlanRecurrence.values) r.name: r.label},
+        ),
+        EditorField(
+          'end',
+          'Fin de la répétition (facultatif)',
+          kind: FieldKind.date,
+          required: false,
+          initial: plan?.endDate,
+        ),
+        EditorField(
+          'note',
+          'Note / objet',
+          kind: FieldKind.multiline,
+          required: false,
+          initial: plan?.note,
+        ),
+        EditorField(
+          'active',
+          'Planification active',
+          kind: FieldKind.toggle,
+          initial: plan?.active ?? true,
+        ),
+      ],
+      onSave: (v) async {
+        final date = v['date'] as DateTime;
+        final end = v['end'] as DateTime?;
+        if (end != null && end.isBefore(date)) {
+          throw const FormatException(
+            'La date de fin doit être postérieure à l’échéance.',
+          );
+        }
+        final amount = v['amount'] as int;
+        if (amount <= 0) {
+          throw const FormatException('Le montant doit être supérieur à zéro.');
+        }
+        await ref
+            .read(financeControllerProvider.notifier)
+            .savePlannedOperation(
+              PlannedOperationModel(
+                id: plan?.id ?? const Uuid().v4(),
+                categoryId: v['category'],
+                accountId: v['account'],
+                amount: const FinanceService().displayToBase(data, amount),
+                date: date,
+                recurrence: PlanRecurrence.values.byName(v['recurrence']),
+                endDate: end,
+                note: v['note'] ?? '',
+                active: v['active'] ?? true,
+                confirmedKeys: plan?.confirmedKeys ?? const {},
+              ),
+            );
+      },
+    );
+  }
+}
+
+class _OccurrenceTile extends StatelessWidget {
+  const _OccurrenceTile({
+    required this.data,
+    required this.occurrence,
+    required this.onConfirm,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final FinanceData data;
+  final PlannedOccurrence occurrence;
+  final VoidCallback onConfirm, onEdit, onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = occurrence.plan;
+    final category = data.category(plan.categoryId);
+    final income = category.type.incoming;
+    return ListTile(
+      leading: _CategoryDot(category: category),
+      title: Text(category.name),
+      subtitle: Text(
+        '${shortDate(occurrence.date)} · ${data.account(plan.accountId).name}'
+        '${plan.recurrence == PlanRecurrence.monthly ? ' · chaque mois' : ''}',
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            moneyBase(data, plan.amount),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: income ? AppColors.green : AppColors.ink,
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Actions',
+            onSelected: (value) {
+              switch (value) {
+                case 'confirm':
+                  onConfirm();
+                case 'edit':
+                  onEdit();
+                case 'delete':
+                  onDelete();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'confirm',
+                child: Text('Comptabiliser maintenant'),
+              ),
+              PopupMenuItem(value: 'edit', child: Text('Modifier')),
+              PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryDot extends StatelessWidget {
+  const _CategoryDot({required this.category});
+  final CategoryModel category;
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = categoryVisual(category);
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: visual.color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(visual.icon, size: 20, color: visual.color),
+    );
+  }
+}

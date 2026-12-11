@@ -2,6 +2,7 @@ import 'account_model.dart';
 import 'budget_model.dart';
 import 'category_model.dart';
 import 'commitment_model.dart';
+import 'planned_operation_model.dart';
 import 'review_model.dart';
 import 'settings_model.dart';
 import 'transaction_model.dart';
@@ -11,6 +12,7 @@ export 'budget_model.dart';
 export 'category_model.dart';
 export 'commitment_model.dart';
 export 'enums.dart';
+export 'planned_operation_model.dart';
 export 'review_model.dart';
 export 'settings_model.dart';
 export 'transaction_model.dart';
@@ -23,12 +25,14 @@ class FinanceData {
     List<TransactionModel> transactions = const [],
     List<BudgetModel> budgets = const [],
     List<CommitmentModel> commitments = const [],
+    List<PlannedOperationModel> plannedOperations = const [],
     List<ReviewModel> reviews = const [],
   }) : accounts = List.unmodifiable(accounts),
        categories = List.unmodifiable(categories),
        transactions = List.unmodifiable(transactions),
        budgets = List.unmodifiable(budgets),
        commitments = List.unmodifiable(commitments),
+       plannedOperations = List.unmodifiable(plannedOperations),
        reviews = List.unmodifiable(reviews);
   final SettingsModel settings;
   final List<AccountModel> accounts;
@@ -36,6 +40,7 @@ class FinanceData {
   final List<TransactionModel> transactions;
   final List<BudgetModel> budgets;
   final List<CommitmentModel> commitments;
+  final List<PlannedOperationModel> plannedOperations;
   final List<ReviewModel> reviews;
   CategoryModel category(String id) => categories.firstWhere((e) => e.id == id);
   AccountModel account(String id) => accounts.firstWhere((e) => e.id == id);
@@ -46,6 +51,7 @@ class FinanceData {
     List<TransactionModel>? transactions,
     List<BudgetModel>? budgets,
     List<CommitmentModel>? commitments,
+    List<PlannedOperationModel>? plannedOperations,
     List<ReviewModel>? reviews,
   }) => FinanceData(
     settings: settings ?? this.settings,
@@ -54,6 +60,7 @@ class FinanceData {
     transactions: transactions ?? this.transactions,
     budgets: budgets ?? this.budgets,
     commitments: commitments ?? this.commitments,
+    plannedOperations: plannedOperations ?? this.plannedOperations,
     reviews: reviews ?? this.reviews,
   );
   Map<String, dynamic> toJson() => {
@@ -64,6 +71,7 @@ class FinanceData {
     'transactions': transactions.map((e) => e.toJson()).toList(),
     'budgets': budgets.map((e) => e.toJson()).toList(),
     'commitments': commitments.map((e) => e.toJson()).toList(),
+    'plannedOperations': plannedOperations.map((e) => e.toJson()).toList(),
     'reviews': reviews.map((e) => e.toJson()).toList(),
   };
   factory FinanceData.fromJson(Map<String, dynamic> j) {
@@ -82,6 +90,9 @@ class FinanceData {
       transactions: read('transactions', TransactionModel.fromJson),
       budgets: read('budgets', BudgetModel.fromJson),
       commitments: read('commitments', CommitmentModel.fromJson),
+      plannedOperations: j['plannedOperations'] == null
+          ? const []
+          : read('plannedOperations', PlannedOperationModel.fromJson),
       reviews: read('reviews', ReviewModel.fromJson),
     );
   }

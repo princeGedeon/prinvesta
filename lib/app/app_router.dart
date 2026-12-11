@@ -14,6 +14,7 @@ import '../views/dashboard/dashboard_view.dart';
 import '../views/donations/donations_view.dart';
 import '../views/family/family_view.dart';
 import '../views/import_export/import_export_view.dart';
+import '../views/planning/planning_view.dart';
 import '../views/reminders/reminders_view.dart';
 import '../views/review/review_view.dart';
 import '../views/settings/settings_view.dart';
@@ -53,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/accounts', builder: (_, _) => const AccountsView()),
           GoRoute(path: '/budgets', builder: (_, _) => const BudgetsView()),
+          GoRoute(path: '/planning', builder: (_, _) => const PlanningView()),
           GoRoute(path: '/donations', builder: (_, _) => const DonationsView()),
           GoRoute(path: '/family', builder: (_, _) => const FamilyView()),
           GoRoute(
