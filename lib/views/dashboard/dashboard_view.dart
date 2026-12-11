@@ -101,7 +101,7 @@ class DashboardView extends StatelessWidget {
           ),
           if (data.transactions.isEmpty)
             InfoBanner(
-              'Votre espace est prêt. Commencez par définir vos enveloppes ou importez votre classeur dans Importer et exporter.',
+              'Votre espace est prêt. Commencez par définir vos budgets par catégorie ou importez votre classeur dans Importer et exporter.',
             ),
           if (data.accounts.any(
             (a) => a.openingDate.isAfter(finance.endOfMonth(month)),
@@ -218,7 +218,7 @@ class DashboardView extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text(
                       summary.available < 0
-                          ? 'Vos engagements dépassent votre argent courant. Révisez les enveloppes avant de dépenser.'
+                          ? 'Vos engagements dépassent votre argent courant. Révisez vos budgets avant de dépenser.'
                           : 'Ce montant exclut les engagements et l’épargne encore à financer.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: .78),
@@ -238,7 +238,7 @@ class DashboardView extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     _line('Revenus prévus', moneyBase(data, budgetedIncome)),
-                    _line('Enveloppes affectées', moneyBase(data, assigned)),
+                    _line('Budgets par catégorie', moneyBase(data, assigned)),
                     const Divider(height: 28),
                     _line(
                       'Reste à répartir',
@@ -252,14 +252,14 @@ class DashboardView extends StatelessWidget {
                           : budgetedIncome == assigned
                           ? 'Chaque montant prévu a une destination.'
                           : budgetedIncome > assigned
-                          ? 'Affectez le reste à une enveloppe ou un projet.'
+                          ? 'Affectez le reste à un budget par catégorie ou un projet.'
                           : 'Vous avez prévu plus que vos revenus attendus.',
                       style: TextStyle(color: palette.muted),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () => context.go('/budgets'),
-                      child: const Text('Ajuster mes enveloppes'),
+                      child: const Text('Ajuster mon budget mensuel'),
                     ),
                   ],
                 ),

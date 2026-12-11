@@ -36,13 +36,17 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
   Future<void> setMotifIntensity(double intensity) =>
       _update((value) => value.copyWith(motifIntensity: intensity));
 
+  Future<void> resetAppearance() => _update((_) => const AppPreferences());
+
   Future<void> setCustomPalette({int? primary, int? accent, int? background}) =>
       _update(
         (value) => value.copyWith(
           themePreset: AppThemePreset.custom,
           customPrimary: primary,
           customAccent: accent,
-          customBackground: background,
+          customBackground: background == null
+              ? null
+              : AppBackgroundPreset.safeColor(background),
         ),
       );
 

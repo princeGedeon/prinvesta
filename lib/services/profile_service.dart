@@ -14,13 +14,15 @@ import '../repositories/finance_repository.dart';
 import 'encryption_service.dart';
 
 class ProfileService {
-  ProfileService({this._directory, EncryptionService? encryption})
+  ProfileService({this.storageDirectory, EncryptionService? encryption})
     : encryption = encryption ?? EncryptionService();
+  final Directory? storageDirectory;
   Directory? _directory;
   final EncryptionService encryption;
   Future<Directory> get directory async {
     final root =
         _directory ??
+        storageDirectory ??
         Directory(
           p.join((await getApplicationSupportDirectory()).path, 'Prinvesta'),
         );

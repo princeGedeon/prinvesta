@@ -4,6 +4,35 @@ import 'package:prinvesta/app/app_theme.dart';
 import 'package:prinvesta/models/app_preferences.dart';
 
 void main() {
+  test('les fonds libres sont ramenés à une palette sûre', () {
+    final preferences = AppPreferences.fromJson({
+      'customBackground': 0xFFFF00FF,
+    });
+    expect(preferences.customBackground, AppBackgroundPreset.linen.colorValue);
+    for (final background in AppBackgroundPreset.values) {
+      expect(
+        AppBackgroundPreset.safeColor(background.colorValue),
+        background.colorValue,
+      );
+      for (final seed in [0xFFFFFFFF, 0xFF000000, 0xFFFFFF00, 0xFF00FF00]) {
+        for (final brightness in Brightness.values) {
+          final theme = buildTheme(
+            preset: AppThemePreset.custom,
+            brightness: brightness,
+            customBackground: background.colorValue,
+            customPrimary: seed,
+          );
+          final foreground = theme.colorScheme.primary.computeLuminance();
+          final surface = theme.colorScheme.surface.computeLuminance();
+          final contrast = foreground > surface
+              ? (foreground + .05) / (surface + .05)
+              : (surface + .05) / (foreground + .05);
+          expect(contrast, greaterThanOrEqualTo(4.5));
+          expect(theme.badgeTheme.backgroundColor, theme.colorScheme.secondary);
+        }
+      }
+    }
+  });
   test('cinq palettes afro distinctes et un défaut sans blanc pur', () {
     final afro = AppThemePreset.values.where(
       (preset) => preset.name.startsWith('afro'),

@@ -25,11 +25,7 @@ const appDestinations = <({String path, String label, IconData icon})>[
     label: 'Comptes',
     icon: Icons.account_balance_wallet_outlined,
   ),
-  (
-    path: '/budgets',
-    label: 'Budgets et enveloppes',
-    icon: Icons.donut_large_outlined,
-  ),
+  (path: '/budgets', label: 'Budget mensuel', icon: Icons.donut_large_outlined),
   (path: '/planning', label: 'Planification', icon: Icons.event_note_outlined),
   (
     path: '/commitments/fixedCharge',

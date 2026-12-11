@@ -97,6 +97,31 @@ class MotifPainter extends CustomPainter {
                 ..close(),
               paint,
             );
+          case AppMotif.hearts:
+            canvas.drawPath(
+              Path()
+                ..moveTo(38, 60)
+                ..cubicTo(3, 39, 19, 12, 38, 29)
+                ..cubicTo(57, 12, 73, 39, 38, 60)
+                ..close(),
+              paint,
+            );
+          case AppMotif.squares:
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                const Rect.fromLTWH(15, 15, 46, 46),
+                const Radius.circular(5),
+              ),
+              paint,
+            );
+          case AppMotif.rectangles:
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                const Rect.fromLTWH(8, 22, 60, 32),
+                const Radius.circular(4),
+              ),
+              paint,
+            );
         }
         canvas.restore();
       }

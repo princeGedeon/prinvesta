@@ -5,6 +5,7 @@ import '../../app/app_theme.dart';
 import '../../controllers/app_preferences_controller.dart';
 import '../../models/app_preferences.dart';
 import '../widgets/prinvesta_logo.dart';
+import '../widgets/sensitive_action_dialog.dart';
 import 'motif_settings.dart';
 
 Future<void> showAppearanceDialog(BuildContext context) => showDialog<void>(
@@ -197,17 +198,22 @@ class AppearanceDialog extends ConsumerWidget {
                 spacing: 12,
                 overflowSpacing: 8,
                 children: [
-                  if (preferences.themePreset == AppThemePreset.custom)
-                    TextButton(
-                      onPressed: () => ref
+                  TextButton(
+                    onPressed: () async {
+                      if (!await confirmSensitiveAction(
+                        context,
+                        'Rétablir l’apparence par défaut ?',
+                        'Le thème, les couleurs, les motifs, le menu et le mode simple seront rétablis. Aucune donnée financière ne sera effacée.',
+                        phrase: 'RETABLIR',
+                      )) {
+                        return;
+                      }
+                      await ref
                           .read(appPreferencesProvider.notifier)
-                          .setCustomPalette(
-                            primary: 0xFF3159CE,
-                            accent: 0xFF24745E,
-                            background: 0xFFF3F6FA,
-                          ),
-                      child: const Text('Réinitialiser'),
-                    ),
+                          .resetAppearance();
+                    },
+                    child: const Text('Rétablir l’apparence'),
+                  ),
                   FilledButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Terminé'),
@@ -334,6 +340,18 @@ class _PresetCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Theme(
+                  data: buildTheme(
+                    preset: preset,
+                    customPrimary: preferences.customPrimary,
+                    customAccent: preferences.customAccent,
+                    customBackground: preferences.customBackground,
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(bottom: 14),
+                    child: PrinvestaMark(size: 48),
+                  ),
+                ),
                 Row(
                   children: [
                     for (final color in swatches)
@@ -556,7 +574,7 @@ class _CustomPalette extends StatelessWidget {
         const SizedBox(height: 12),
         const Align(
           alignment: Alignment.centerLeft,
-          child: PrinvestaLogo(markSize: 44, textSize: 26),
+          child: PrinvestaLogo(markSize: 56, textSize: 26),
         ),
         const SizedBox(height: 16),
         _ColorRow(
@@ -587,18 +605,32 @@ class _CustomPalette extends StatelessWidget {
           },
         ),
         const SizedBox(height: 8),
-        _ColorRow(
-          label: 'Fond',
-          help: 'Base claire ; le mode sombre l’assombrit automatiquement',
-          color: preferences.customBackgroundColor,
-          onTap: () async {
-            final color = await showPrinvestaColorPicker(
-              context,
-              title: 'Couleur de fond',
-              initial: preferences.customBackgroundColor,
-            );
-            if (color != null) onChanged(null, null, color.toARGB32());
-          },
+        Text(
+          'Fonds recommandés',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Les fonds sont limités à des teintes douces. Les couleurs trop peu contrastées sont ajustées pour garder le texte et les boutons lisibles.',
+          style: TextStyle(fontSize: 12),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final background in AppBackgroundPreset.values)
+              ChoiceChip(
+                avatar: CircleAvatar(
+                  backgroundColor: Color(background.colorValue),
+                ),
+                label: Text(background.label),
+                selected:
+                    preferences.customBackgroundColor ==
+                    Color(background.colorValue),
+                onSelected: (_) => onChanged(null, null, background.colorValue),
+              ),
+          ],
         ),
       ],
     ),

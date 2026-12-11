@@ -125,6 +125,18 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
       plannedOperations: d.plannedOperations.where((e) => e.id != id).toList(),
     ),
   );
+  Future<void> setPlannedOperationActive(String id, bool active) =>
+      mutate((data) {
+        if (!data.plannedOperations.any((plan) => plan.id == id)) {
+          throw const FormatException('Cette planification n’existe plus.');
+        }
+        return data.copyWith(
+          plannedOperations: [
+            for (final plan in data.plannedOperations)
+              plan.id == id ? plan.copyWith(active: active) : plan,
+          ],
+        );
+      });
   Future<void> confirmPlannedOccurrence(
     PlannedOperationModel plan,
     DateTime occurrence,
@@ -213,5 +225,15 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
     await configureBackgroundSync(value.backgroundSyncEnabled);
   }
 
-  Future<void> replace(FinanceData value) => mutate((_) => value);
+  Future<void> replace(FinanceData value, {String? expectedProfileId}) =>
+      mutate((_) {
+        if (expectedProfileId != null &&
+            ref.read(sessionControllerProvider).value?.activeProfile?.id !=
+                expectedProfileId) {
+          throw const FormatException(
+            'Le profil a changé. Recommencez la confirmation.',
+          );
+        }
+        return value;
+      });
 }

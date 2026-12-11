@@ -10,6 +10,7 @@ import '../../services/finance_service.dart';
 import '../widgets/category_visuals.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
+import '../widgets/sensitive_action_dialog.dart';
 
 class PlanningView extends ConsumerWidget {
   const PlanningView({super.key});
@@ -21,7 +22,7 @@ class PlanningView extends ConsumerWidget {
       final occurrences = service.plannedInMonth(data, month);
       final income = service.plannedIncome(data, month);
       final expense = service.plannedExpense(data, month);
-      final activePlans = data.plannedOperations.where((p) => p.active).toList()
+      final activePlans = data.plannedOperations.toList()
         ..sort((a, b) => a.date.compareTo(b.date));
       return PageContent(
         children: [
@@ -62,7 +63,9 @@ class PlanningView extends ConsumerWidget {
               Metric(
                 'Solde projeté du mois',
                 moneyBase(data, income - expense),
-                color: income - expense < 0 ? AppColors.danger : AppColors.blue,
+                color: income - expense < 0
+                    ? context.appColors.danger
+                    : context.appColors.primary,
                 detail: 'Hors opérations déjà réalisées',
               ),
             ],
@@ -104,7 +107,7 @@ class PlanningView extends ConsumerWidget {
             ),
           if (activePlans.isNotEmpty) ...[
             Text(
-              'Projets actifs',
+              'Planifications enregistrées',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             Surface(
@@ -118,7 +121,7 @@ class PlanningView extends ConsumerWidget {
                       ),
                       title: Text(data.category(plan.categoryId).name),
                       subtitle: Text(
-                        '${plan.recurrence.label} · ${plan.actionMode.label} · début ${shortDate(plan.date)}'
+                        '${plan.active ? 'Active' : 'Désactivée'} · ${plan.recurrence.label} · ${plan.actionMode.label} · début ${shortDate(plan.date)}'
                         '${plan.endDate == null ? '' : ' · fin ${shortDate(plan.endDate!)}'}',
                       ),
                       trailing: Row(
@@ -135,14 +138,22 @@ class PlanningView extends ConsumerWidget {
                                 _edit(context, ref, data, plan: plan);
                               } else if (value == 'delete') {
                                 _delete(context, ref, plan);
+                              } else if (value == 'toggle') {
+                                _toggleActive(context, ref, plan);
                               }
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
                                 value: 'edit',
                                 child: Text('Modifier'),
                               ),
                               PopupMenuItem(
+                                value: 'toggle',
+                                child: Text(
+                                  plan.active ? 'Désactiver' : 'Réactiver',
+                                ),
+                              ),
+                              const PopupMenuItem(
                                 value: 'delete',
                                 child: Text('Supprimer'),
                               ),
@@ -171,6 +182,30 @@ class PlanningView extends ConsumerWidget {
         );
       }
     }, success: 'Échéances automatiques comptabilisées.');
+  }
+
+  Future<void> _toggleActive(
+    BuildContext context,
+    WidgetRef ref,
+    PlannedOperationModel plan,
+  ) async {
+    final confirmed = await confirmSensitiveAction(
+      context,
+      plan.active
+          ? 'Désactiver cette planification ?'
+          : 'Réactiver cette planification ?',
+      plan.active
+          ? 'Les prochaines échéances, notifications et écritures automatiques seront arrêtées. Le journal existant sera conservé. La planification restera visible et pourra être réactivée.'
+          : 'La planification reprendra. En mode automatique, les échéances en retard pourront être comptabilisées lors de la synchronisation, sans doublon.',
+      phrase: plan.active ? 'DESACTIVER' : 'REACTIVER',
+    );
+    if (!confirmed || !context.mounted) return;
+    await perform(
+      context,
+      () => ref
+          .read(financeControllerProvider.notifier)
+          .setPlannedOperationActive(plan.id, !plan.active),
+    );
   }
 
   Future<void> _confirmOccurrence(
@@ -203,7 +238,7 @@ class PlanningView extends ConsumerWidget {
     WidgetRef ref,
     PlannedOperationModel plan,
   ) async {
-    if (!await confirm(
+    if (!await confirmSensitiveAction(
       context,
       'Supprimer cette planification ?',
       'Les opérations déjà comptabilisées restent dans le journal.',
@@ -343,6 +378,16 @@ class PlanningView extends ConsumerWidget {
         ),
       ],
       onSave: (v) async {
+        if (plan?.active == true &&
+            v['active'] == false &&
+            !await confirmSensitiveAction(
+              context,
+              'Désactiver cette planification ?',
+              'Les prochaines échéances, notifications et écritures automatiques de cette planification seront arrêtées. Les opérations déjà présentes dans le journal seront conservées.',
+              phrase: 'DESACTIVER',
+            )) {
+          return;
+        }
         final date = v['date'] as DateTime;
         final end = v['end'] as DateTime?;
         if (end != null && end.isBefore(date)) {

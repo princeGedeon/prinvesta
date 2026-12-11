@@ -13,6 +13,8 @@ import 'package:prinvesta/models/finance_data.dart';
 import 'package:prinvesta/services/app_preferences_service.dart';
 import 'package:prinvesta/views/settings/appearance_dialog.dart';
 import 'package:prinvesta/views/shell/app_shell.dart';
+import 'package:prinvesta/views/shell/mode_switch.dart';
+import 'package:prinvesta/views/widgets/motif_surface.dart';
 import 'package:prinvesta/views/transactions/transaction_editor.dart';
 import 'package:prinvesta/views/widgets/prinvesta_logo.dart';
 import 'package:prinvesta/views/widgets/responsive_editor_dialog.dart';
@@ -138,6 +140,83 @@ Future<void> _pump(
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR'));
+  testWidgets('tous les motifs de fond sont rendus sans erreur', (
+    tester,
+  ) async {
+    for (final motif in AppMotif.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(motif: motif),
+          home: const Scaffold(body: MotifSurface(child: SizedBox.expand())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: motif.name);
+    }
+  });
+  testWidgets('rétablir l’apparence ne touche pas aux finances', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      preferences: const AppPreferences(
+        themePreset: AppThemePreset.custom,
+        motif: AppMotif.hearts,
+        simpleMode: false,
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    final before = container
+        .read(financeControllerProvider)
+        .requireValue!
+        .toJson();
+    await tester.tap(find.text('Ouvrir l’apparence'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rétablir l’apparence'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'RETABLIR');
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmer définitivement'));
+    await tester.pumpAndSettle();
+    final preferences = container.read(appPreferencesProvider).requireValue;
+    expect(preferences.toJson(), const AppPreferences().toJson());
+    expect(
+      container.read(financeControllerProvider).requireValue!.toJson(),
+      before,
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('le switch Simple Avancé est accessible en haut sur mobile', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      size: const Size(320, 568),
+      platform: TargetPlatform.android,
+    );
+    final context = tester.element(find.byType(ModeSwitch));
+    final container = ProviderScope.containerOf(context);
+    final toggle = find.descendant(
+      of: find.byType(ModeSwitch),
+      matching: find.byType(Switch),
+    );
+    expect(
+      container.read(appPreferencesProvider).requireValue.simpleMode,
+      isTrue,
+    );
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(appPreferencesProvider).requireValue.simpleMode,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
   for (final platform in [TargetPlatform.windows, TargetPlatform.macOS]) {
     for (final width in [600.0, 640.0, 800.0, 1024.0, 1280.0]) {
       testWidgets('sidebar visible sur ${platform.name} à $width px', (

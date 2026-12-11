@@ -6,6 +6,7 @@ import '../../controllers/finance_controller.dart';
 import '../../core/formatters.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
+import '../widgets/sensitive_action_dialog.dart';
 import 'transaction_details.dart';
 import 'transaction_editor.dart';
 
@@ -264,7 +265,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
     WidgetRef ref,
     TransactionModel t,
   ) async {
-    if (await confirm(
+    if (await confirmSensitiveAction(
       context,
       'Supprimer cette opération ?',
       'Les soldes, budgets et engagements seront recalculés.',

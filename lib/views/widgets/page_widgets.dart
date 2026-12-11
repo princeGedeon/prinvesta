@@ -156,9 +156,12 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: warning
-          ? Theme.of(context).colorScheme.tertiaryContainer
-          : Theme.of(context).colorScheme.primaryContainer,
+      color: Color.alphaBlend(
+        (warning ? context.appColors.warning : context.appColors.secondary)
+            .withValues(alpha: .05),
+        context.appColors.surface,
+      ),
+      border: Border.all(color: context.appColors.line),
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
@@ -172,7 +175,9 @@ class InfoBanner extends StatelessWidget {
               : context.appColors.primary,
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text(text)),
+        Expanded(
+          child: Text(text, style: TextStyle(color: context.appColors.ink)),
+        ),
       ],
     ),
   );

@@ -14,7 +14,9 @@ import '../../models/app_preferences.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
+import '../widgets/sensitive_action_dialog.dart';
 import 'appearance_dialog.dart';
+import 'data_safety_settings.dart';
 
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
@@ -290,6 +292,7 @@ class SettingsView extends ConsumerWidget {
             ),
           ),
           const _SecuritySettings(),
+          const DataSafetySettings(),
           const InfoBanner(
             'Les profils ont des bases SQLite distinctes. Le contenu financier est chiffré par AES-256-GCM ; le nom du profil et les identifiants techniques restent visibles. Le chiffrement intégral du fichier SQLite n’est pas utilisé. Les exports XLSX, CSV et PDF sont en clair.',
           ),
@@ -617,21 +620,33 @@ class SettingsView extends ConsumerWidget {
           initial: existing?.archived ?? false,
         ),
       ],
-      onSave: (v) => ref
-          .read(financeControllerProvider.notifier)
-          .saveCategory(
-            CategoryModel(
-              id: existing?.id ?? const Uuid().v4(),
-              name: v['name'],
-              type: OperationType.values.byName(v['type']),
-              section: v['section'],
-              group: BudgetGroup.values.byName(v['group']),
-              essential: v['essential'],
-              fixed: v['fixed'],
-              titheEligible: v['eligible'],
-              archived: v['archived'],
-            ),
-          ),
+      onSave: (v) async {
+        if (existing != null && !existing.archived && v['archived'] == true) {
+          if (!await confirmSensitiveAction(
+            context,
+            'Archiver cette catégorie ?',
+            'La catégorie ne sera plus proposée pour les nouvelles opérations. L’historique et les écritures existantes sont conservés. Vous pourrez la réactiver dans Paramètres.',
+            phrase: 'ARCHIVER',
+          )) {
+            return;
+          }
+        }
+        await ref
+            .read(financeControllerProvider.notifier)
+            .saveCategory(
+              CategoryModel(
+                id: existing?.id ?? const Uuid().v4(),
+                name: v['name'],
+                type: OperationType.values.byName(v['type']),
+                section: v['section'],
+                group: BudgetGroup.values.byName(v['group']),
+                essential: v['essential'],
+                fixed: v['fixed'],
+                titheEligible: v['eligible'],
+                archived: v['archived'],
+              ),
+            );
+      },
     );
   }
 }

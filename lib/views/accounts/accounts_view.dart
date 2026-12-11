@@ -67,7 +67,7 @@ class AccountsView extends ConsumerWidget {
                 moneyBase(data, total),
                 detail:
                     'Équivalent en ${data.settings.defaultCurrency.label} au ${shortDate(service.endOfMonth(month))}',
-                color: AppColors.blue,
+                color: context.appColors.primary,
               ),
               Metric(
                 'Devises utilisées',
@@ -223,7 +223,7 @@ class _AccountCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: _bankColors(bank),
+                    colors: _bankColors(context, bank),
                   ),
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -306,7 +306,7 @@ class _AccountCard extends StatelessWidget {
     );
   }
 
-  List<Color> _bankColors(String bank) {
+  List<Color> _bankColors(BuildContext context, String bank) {
     if (bank.contains('Société Générale')) {
       return const [Color(0xFFE30613), Color(0xFF8A0010)];
     }
@@ -339,7 +339,7 @@ class _AccountCard extends StatelessWidget {
     }
     return account.isSavings
         ? const [Color(0xFF24745E), Color(0xFF49A98C)]
-        : const [AppColors.ink, AppColors.blue];
+        : [context.appColors.primary, context.appColors.secondary];
   }
 
   String _initials(String value) {
@@ -362,9 +362,8 @@ class _CurrencyChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: currency == Currency.xof
-          ? const Color(0xFFEAF0FF)
-          : const Color(0xFFE7F5EF),
+      color: context.appColors.fill,
+      border: Border.all(color: context.appColors.line),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(
@@ -372,7 +371,7 @@ class _CurrencyChip extends StatelessWidget {
       style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        color: currency == Currency.xof ? AppColors.blue : AppColors.green,
+        color: context.appColors.ink,
       ),
     ),
   );

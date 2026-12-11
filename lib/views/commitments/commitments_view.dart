@@ -11,6 +11,7 @@ import '../../models/finance_data.dart';
 import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
+import '../widgets/sensitive_action_dialog.dart';
 import '../widgets/record_editor.dart';
 
 class CommitmentsView extends ConsumerWidget {
@@ -149,7 +150,7 @@ class CommitmentsView extends ConsumerWidget {
                               }
                               if (v == 'delete' &&
                                   context.mounted &&
-                                  await confirm(
+                                  await confirmSensitiveAction(
                                     context,
                                     'Supprimer cette fiche ?',
                                     'Seules les fiches sans opération liée peuvent être supprimées.',
@@ -459,34 +460,46 @@ class CommitmentsView extends ConsumerWidget {
           initial: existing?.note,
         ),
       ],
-      onSave: (v) => ref
-          .read(financeControllerProvider.notifier)
-          .saveCommitment(
-            CommitmentModel(
-              id: existing?.id ?? const Uuid().v4(),
-              name: v['name'],
-              type: type,
-              categoryId: v['category'],
-              startDate: v['start'],
-              amount: v['amount'] == null
-                  ? 0
-                  : service.displayToBase(data, v['amount'] as int),
-              frequency: Frequency.values.byName(
-                v['frequency'] ?? Frequency.once.name,
+      onSave: (v) async {
+        if (existing?.active == true &&
+            v['active'] == false &&
+            !await confirmSensitiveAction(
+              context,
+              'Désactiver cette fiche ?',
+              'Les nouvelles échéances et les rappels de cette fiche seront arrêtés. Son historique sera conservé. Vous pourrez la réactiver depuis Modifier.',
+              phrase: 'DESACTIVER',
+            )) {
+          return;
+        }
+        await ref
+            .read(financeControllerProvider.notifier)
+            .saveCommitment(
+              CommitmentModel(
+                id: existing?.id ?? const Uuid().v4(),
+                name: v['name'],
+                type: type,
+                categoryId: v['category'],
+                startDate: v['start'],
+                amount: v['amount'] == null
+                    ? 0
+                    : service.displayToBase(data, v['amount'] as int),
+                frequency: Frequency.values.byName(
+                  v['frequency'] ?? Frequency.once.name,
+                ),
+                dueDate: v['due'],
+                targetAmount: v['target'] == null
+                    ? 0
+                    : service.displayToBase(data, v['target'] as int),
+                openingBalance: v['opening'] == null
+                    ? 0
+                    : service.displayToBase(data, v['opening'] as int),
+                members: v['members'] ?? 1,
+                rank: v['rank'] ?? 1,
+                active: v['active'],
+                note: v['note'] ?? '',
               ),
-              dueDate: v['due'],
-              targetAmount: v['target'] == null
-                  ? 0
-                  : service.displayToBase(data, v['target'] as int),
-              openingBalance: v['opening'] == null
-                  ? 0
-                  : service.displayToBase(data, v['opening'] as int),
-              members: v['members'] ?? 1,
-              rank: v['rank'] ?? 1,
-              active: v['active'],
-              note: v['note'] ?? '',
-            ),
-          ),
+            );
+      },
     );
   }
 }

@@ -29,10 +29,28 @@ enum AppMotif {
   none('Sans motif'),
   woven('Tissage'),
   botanical('Végétal'),
-  geometric('Géométrique');
+  geometric('Géométrique'),
+  hearts('Cœurs'),
+  squares('Carrés'),
+  rectangles('Rectangles');
 
   const AppMotif(this.label);
   final String label;
+}
+
+enum AppBackgroundPreset {
+  linen('Lin', 0xFFE8E3D7),
+  sage('Sauge', 0xFFDAE4D8),
+  mist('Brume', 0xFFD9E5E7),
+  rose('Rose doux', 0xFFFBF5F1),
+  cloud('Nuage', 0xFFF3F6FA);
+
+  const AppBackgroundPreset(this.label, this.colorValue);
+  final String label;
+  final int colorValue;
+
+  static int safeColor(int value) =>
+      values.any((p) => p.colorValue == value) ? value : linen.colorValue;
 }
 
 class AppPreferences {
@@ -60,7 +78,8 @@ class AppPreferences {
 
   Color get customPrimaryColor => Color(customPrimary);
   Color get customAccentColor => Color(customAccent);
-  Color get customBackgroundColor => Color(customBackground);
+  Color get customBackgroundColor =>
+      Color(AppBackgroundPreset.safeColor(customBackground));
 
   AppPreferences copyWith({
     ThemeMode? themeMode,
@@ -79,7 +98,9 @@ class AppPreferences {
     themePreset: themePreset ?? this.themePreset,
     customPrimary: customPrimary ?? this.customPrimary,
     customAccent: customAccent ?? this.customAccent,
-    customBackground: customBackground ?? this.customBackground,
+    customBackground: AppBackgroundPreset.safeColor(
+      customBackground ?? this.customBackground,
+    ),
     motif: motif ?? this.motif,
     motifIntensity: (motifIntensity ?? this.motifIntensity).clamp(0, 1),
   );
@@ -107,7 +128,9 @@ class AppPreferences {
     ),
     customPrimary: (j['customPrimary'] as num?)?.toInt() ?? 0xFF3159CE,
     customAccent: (j['customAccent'] as num?)?.toInt() ?? 0xFF24745E,
-    customBackground: (j['customBackground'] as num?)?.toInt() ?? 0xFFF3F6FA,
+    customBackground: AppBackgroundPreset.safeColor(
+      (j['customBackground'] as num?)?.toInt() ?? 0xFFF3F6FA,
+    ),
     motif: AppMotif.values.firstWhere(
       (motif) => motif.name == j['motif'],
       orElse: () => AppMotif.woven,

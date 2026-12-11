@@ -70,8 +70,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
         ? _mix(background, Colors.black, .86)
         : _mix(background, Colors.white, .88);
     return AppPalette(
-      primary: primary,
-      secondary: secondary,
+      primary: _readableAccent(primary, surface),
+      secondary: _readableAccent(secondary, surface),
       background: base,
       surface: surface,
       ink: ink,
@@ -170,7 +170,7 @@ ThemeData buildTheme({
     preset: preset,
     customPrimary: Color(customPrimary),
     customAccent: Color(customAccent),
-    customBackground: Color(customBackground),
+    customBackground: Color(AppBackgroundPreset.safeColor(customBackground)),
   );
   final dark = brightness == Brightness.dark;
   final onPrimary = _foreground(palette.primary);
@@ -183,10 +183,18 @@ ThemeData buildTheme({
       ).copyWith(
         primary: palette.primary,
         onPrimary: onPrimary,
+        primaryContainer: _mix(palette.surface, palette.primary, .08),
+        onPrimaryContainer: palette.ink,
         secondary: palette.secondary,
         onSecondary: onSecondary,
+        secondaryContainer: _mix(palette.surface, palette.secondary, .08),
+        onSecondaryContainer: palette.ink,
         tertiary: palette.positive,
+        onTertiary: _foreground(palette.positive),
+        tertiaryContainer: _mix(palette.surface, palette.warning, .08),
+        onTertiaryContainer: palette.ink,
         error: palette.danger,
+        onError: _foreground(palette.danger),
         surface: palette.surface,
         onSurface: palette.ink,
         onSurfaceVariant: palette.muted,
@@ -307,11 +315,20 @@ ThemeData buildTheme({
       indicatorColor: palette.primary.withValues(alpha: .14),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: palette.danger,
-      contentTextStyle: const TextStyle(color: Colors.white),
+      backgroundColor: palette.ink,
+      contentTextStyle: TextStyle(color: _foreground(palette.ink)),
       behavior: SnackBarBehavior.floating,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: palette.primary),
+    badgeTheme: BadgeThemeData(
+      backgroundColor: palette.secondary,
+      textColor: onSecondary,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: palette.primary,
+      selectionColor: palette.primary.withValues(alpha: .2),
+      selectionHandleColor: palette.primary,
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
@@ -507,6 +524,24 @@ Color _foreground(Color color) =>
     color.computeLuminance() > .179 ? Colors.black : Colors.white;
 
 Color _mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
+
+Color _readableAccent(Color color, Color surface) {
+  final base = surface.computeLuminance();
+  double contrast(Color value) {
+    final luminance = value.computeLuminance();
+    return luminance > base
+        ? (luminance + .05) / (base + .05)
+        : (base + .05) / (luminance + .05);
+  }
+
+  if (contrast(color) >= 4.5) return color;
+  final target = base > .179 ? Colors.black : Colors.white;
+  for (var step = 1; step <= 20; step++) {
+    final adjusted = _mix(color, target, step / 20);
+    if (contrast(adjusted) >= 4.5) return adjusted;
+  }
+  return target;
+}
 
 AppPalette _afroVariant({
   required Brightness brightness,

@@ -54,15 +54,16 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
       return PageContent(
         children: [
           PageHeading(
-            'Budgets et enveloppes',
-            'Un budget propre à chaque mois. Une modification ne remplace pas les enveloppes des autres mois.',
+            'Budget mensuel',
+            'Définissez ce que vous prévoyez de recevoir et de dépenser pour le mois sélectionné. Cela ne déplace pas d’argent entre vos comptes.',
             action: OutlinedButton.icon(
               onPressed: () => perform(
                 context,
                 () => ref
                     .read(financeControllerProvider.notifier)
                     .copyPreviousBudget(month),
-                success: 'Les enveloppes manquantes ont été reprises du mois précédent.',
+                success:
+                    'Les budgets manquants ont été repris du mois précédent.',
               ),
               icon: const Icon(Icons.copy_all_outlined),
               label: const Text('Reprendre le mois précédent'),
@@ -73,7 +74,7 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
             runSpacing: 14,
             children: [
               Metric('Revenus attendus', moneyBase(data, income)),
-              Metric('Montant affecté', moneyBase(data, allocated)),
+              Metric('Total prévu hors revenus', moneyBase(data, allocated)),
               Metric(
                 'Reste à répartir',
                 moneyBase(data, income - allocated),
@@ -84,7 +85,10 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
             ],
           ),
           const InfoBanner(
-            'Revenus : montant attendu. Dépenses : plafond. Épargne, dons, tontines et dettes : contribution prévue. Les fiches d’engagement restent nécessaires pour les échéances et rappels.',
+            'Une « enveloppe » est simplement un budget pour une catégorie. Exemple : prévoyez 50 000 FCFA pour les courses ; après 20 000 FCFA de dépenses notées dans le journal, il reste 30 000 FCFA de budget. Aucun argent n’est bloqué sur votre compte.',
+          ),
+          const InfoBanner(
+            'Revenus : montant que vous attendez. Dépenses : plafond à ne pas dépasser. Épargne, dons, tontines et dettes : objectif de contribution. Le budget sert de repère ; pour recevoir un rappel ou programmer une opération, utilisez Planification ou une fiche d’engagement.',
           ),
           Wrap(
             spacing: 14,
@@ -102,7 +106,7 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                 ),
               ),
               FilterChip(
-                label: const Text('Enveloppes définies'),
+                label: const Text('Budgets déjà définis'),
                 selected: _onlyDefined,
                 onSelected: (v) => setState(() => _onlyDefined = v),
               ),
@@ -110,7 +114,7 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
           ),
           if (categories.isEmpty)
             const EmptyState(
-              'Aucune enveloppe à afficher',
+              'Aucun budget à afficher',
               'Modifiez la recherche ou affichez toutes les catégories.',
             )
           else
@@ -135,6 +139,13 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
+                                '${c.type == OperationType.income
+                                    ? 'Revenu prévu'
+                                    : c.type.consumption
+                                    ? 'Plafond de dépenses'
+                                    : 'Objectif du mois'} : ${b == 0 ? 'Non défini' : moneyBase(data, b)}',
+                              ),
+                              Text(
                                 '${c.type == OperationType.income ? 'Reçu' : 'Réalisé'} : ${moneyBase(data, actual)}${b > 0 ? ' · Reste : ${moneyBase(data, b - actual)}' : ''}',
                                 style: TextStyle(
                                   color: exceeded
@@ -149,34 +160,27 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
                                   minHeight: 4,
                                   color: exceeded
                                       ? AppColors.danger
-                                      : AppColors.blue,
-                                  backgroundColor: AppColors.background,
+                                      : context.appColors.primary,
+                                  backgroundColor: context.appColors.fill,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ],
                             ],
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                b == 0 ? 'Définir' : moneyBase(data, b),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.edit_outlined, size: 18),
-                            ],
-                          ),
+                          trailing: const Icon(Icons.edit_outlined, size: 20),
                           onTap: () => showRecordEditor(
                             context,
                             title: c.name,
-                            description: 'Enveloppe de ${monthLabel(month)}.',
+                            description:
+                                'Budget de ${monthLabel(month)}. Ce montant est un repère, pas une opération bancaire. Saisissez 0 pour retirer ce repère.',
                             fields: [
                               EditorField(
                                 'amount',
-                                'Montant prévu en ${data.settings.defaultCurrency.label}',
+                                '${c.type == OperationType.income
+                                    ? 'Revenu attendu'
+                                    : c.type.consumption
+                                    ? 'Plafond à dépenser'
+                                    : 'Objectif à contribuer'} en ${data.settings.defaultCurrency.label}',
                                 kind: FieldKind.money,
                                 initial: service.baseToDisplay(data, b),
                                 currency: data.settings.defaultCurrency,

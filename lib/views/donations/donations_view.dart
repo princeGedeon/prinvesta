@@ -85,9 +85,9 @@ class DonationsView extends StatelessWidget {
                 ]..sort((a, b) => a.from.compareTo(b.from)))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.rule_outlined,
-                      color: AppColors.blue,
+                      color: context.appColors.primary,
                     ),
                     title: Text(
                       '${(rule.basisPoints / 100).toStringAsFixed(rule.basisPoints % 100 == 0 ? 0 : 2)} % des revenus éligibles',

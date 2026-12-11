@@ -65,10 +65,20 @@ class ImportExportController {
     );
   }
 
-  Future<String> replaceWithSnapshot(FinanceData data) async {
+  Future<String> replaceWithSnapshot(
+    FinanceData data, {
+    String? expectedProfileId,
+  }) async {
+    final session = ref.read(sessionControllerProvider).requireValue;
+    final profileId = session.activeProfile?.id;
+    if (profileId == null ||
+        (expectedProfileId != null && profileId != expectedProfileId)) {
+      throw const FormatException(
+        'Le profil a changé. Recommencez la confirmation.',
+      );
+    }
     final previous = ref.read(financeControllerProvider).requireValue!;
     final bytes = await backupBytes(previous);
-    final session = ref.read(sessionControllerProvider).requireValue;
     final root = await ref.read(profileServiceProvider).directory;
     final snapshots = Directory(p.join(root.path, 'snapshots'));
     await snapshots.create(recursive: true);
@@ -79,7 +89,9 @@ class ImportExportController {
       ),
     );
     await snapshot.writeAsBytes(bytes, flush: true);
-    await ref.read(financeControllerProvider.notifier).replace(data);
+    await ref
+        .read(financeControllerProvider.notifier)
+        .replace(data, expectedProfileId: profileId);
     return snapshot.path;
   }
 }

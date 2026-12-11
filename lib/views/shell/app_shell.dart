@@ -16,6 +16,7 @@ import '../widgets/page_widgets.dart';
 import '../widgets/prinvesta_logo.dart';
 import '../widgets/motif_surface.dart';
 import 'destinations.dart';
+import 'mode_switch.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.child, super.key});
@@ -95,6 +96,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             Expanded(
               child: Column(
                 children: [
+                  const ModeSwitch(),
                   if (topNavigation)
                     _topNavigation(context, ref, path, preferences),
                   Container(
@@ -276,7 +278,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ),
     child: Row(
       children: [
-        const PrinvestaLogo(markSize: 30, textSize: 20),
+        const PrinvestaLogo(markSize: 36, textSize: 20),
         const SizedBox(width: 24),
         for (final item in primaryDestinations) ...[
           _topNavItem(context, path, item),
@@ -459,8 +461,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ? const EdgeInsets.fromLTRB(12, 24, 12, 20)
                   : const EdgeInsets.fromLTRB(23, 26, 20, 20),
               child: compact
-                  ? const Center(child: PrinvestaMark(size: 32))
-                  : const PrinvestaLogo(markSize: 34, textSize: 22),
+                  ? const Center(child: PrinvestaMark(size: 40))
+                  : const PrinvestaLogo(markSize: 42, textSize: 22),
             ),
           ),
           if (!compact)

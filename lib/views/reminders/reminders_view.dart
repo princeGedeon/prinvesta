@@ -54,7 +54,7 @@ class RemindersView extends StatelessWidget {
                           r.dueDate.isBefore(DateTime.now())
                               ? Icons.pending_actions
                               : Icons.event_outlined,
-                          color: AppColors.blue,
+                          color: context.appColors.primary,
                         ),
                       ),
                       const SizedBox(width: 14),
