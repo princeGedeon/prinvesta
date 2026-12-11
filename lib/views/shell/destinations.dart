@@ -1,5 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+const primaryDestinations = <({String path, String label, IconData icon})>[
+  (path: '/', label: 'Accueil', icon: Icons.space_dashboard_outlined),
+  (path: '/transactions', label: 'Journal', icon: Icons.receipt_long_outlined),
+  (path: '/planning', label: 'Planification', icon: Icons.event_note_outlined),
+  (
+    path: '/accounts',
+    label: 'Comptes',
+    icon: Icons.account_balance_wallet_outlined,
+  ),
+];
+
+const moreDestination = (
+  path: '/more',
+  label: 'Plus',
+  icon: Icons.grid_view_outlined,
+);
+
 const appDestinations = <({String path, String label, IconData icon})>[
   (path: '/', label: 'Tableau de bord', icon: Icons.space_dashboard_outlined),
   (path: '/transactions', label: 'Journal', icon: Icons.receipt_long_outlined),

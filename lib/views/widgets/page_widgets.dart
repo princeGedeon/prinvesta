@@ -153,7 +153,9 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: warning ? const Color(0xFFFFF3DB) : const Color(0xFFEAF0FF),
+      color: warning
+          ? Theme.of(context).colorScheme.tertiaryContainer
+          : Theme.of(context).colorScheme.primaryContainer,
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
@@ -215,16 +217,10 @@ Future<bool> confirm(BuildContext context, String title, String body) async =>
     false;
 
 class Metric extends StatelessWidget {
-  const Metric(
-    this.label,
-    this.value, {
-    this.detail,
-    this.color = AppColors.ink,
-    super.key,
-  });
+  const Metric(this.label, this.value, {this.detail, this.color, super.key});
   final String label, value;
   final String? detail;
-  final Color color;
+  final Color? color;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 230,
@@ -241,7 +237,7 @@ class Metric extends StatelessWidget {
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: color ?? Theme.of(context).colorScheme.onSurface,
                 letterSpacing: -.7,
               ),
             ),

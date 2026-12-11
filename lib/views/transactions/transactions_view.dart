@@ -132,7 +132,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
                                 fontWeight: FontWeight.w700,
                                 color: data.category(t.categoryId).type.incoming
                                     ? AppColors.green
-                                    : AppColors.ink,
+                                    : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                             onTap: () =>
@@ -198,7 +198,9 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
                                               .type
                                               .incoming
                                           ? AppColors.green
-                                          : AppColors.ink,
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                     ),
                                   ),
                                 ),

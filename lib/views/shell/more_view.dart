@@ -1,17 +1,37 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
+import '../../controllers/app_preferences_controller.dart';
+import '../../models/app_preferences.dart';
 import '../widgets/page_widgets.dart';
 import 'destinations.dart';
 
-class MoreView extends StatelessWidget {
+const _simplePaths = {
+  '/budgets',
+  '/commitments/fixedCharge',
+  '/reminders',
+  '/import-export',
+  '/settings',
+};
+
+class MoreView extends ConsumerWidget {
   const MoreView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferences =
+        ref.watch(appPreferencesProvider).value ?? const AppPreferences();
     final items = appDestinations
-        .where((d) => d.path != '/' && d.path != '/transactions')
+        .where(
+          (d) =>
+              !primaryDestinations.any((p) => p.path == d.path) ||
+              (!preferences.simpleMode && _simplePaths.contains(d.path)),
+        )
+        .where(
+          (d) => preferences.simpleMode ? _simplePaths.contains(d.path) : true,
+        )
         .toList();
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -25,9 +45,26 @@ class MoreView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeading(
+              PageHeading(
                 'Plus',
-                'Tous vos outils, sans encombrer l’accueil.',
+                preferences.simpleMode
+                    ? 'Les outils essentiels, sans encombrer l’accueil.'
+                    : 'Tous vos outils, regroupés au même endroit.',
+                action: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Mode simple',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                    Switch(
+                      value: preferences.simpleMode,
+                      onChanged: (value) => ref
+                          .read(appPreferencesProvider.notifier)
+                          .setSimpleMode(value),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               GridView.count(
@@ -70,40 +107,46 @@ class _MoreTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
       borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF0FF),
-                borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Theme.of(context).dividerColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.blue.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: AppColors.blue, size: 21),
               ),
-              child: Icon(icon, color: AppColors.blue, size: 21),
-            ),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-          ],
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

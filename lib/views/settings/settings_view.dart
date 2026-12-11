@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../app/app_theme.dart';
+import '../../controllers/app_preferences_controller.dart';
 import '../../controllers/finance_controller.dart';
 import '../../controllers/reminder_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../models/app_preferences.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
@@ -19,11 +21,42 @@ class SettingsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => FinanceBody(
     builder: (context, ref, data, month) {
       final settings = data.settings;
+      final preferences =
+          ref.watch(appPreferencesProvider).value ?? const AppPreferences();
       return PageContent(
         children: [
           const PageHeading(
             'Paramètres',
             'Vos règles financières, vos rappels et votre référentiel de catégories.',
+          ),
+          Surface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Apparence',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Thème : ${switch (preferences.themeMode) {
+                    ThemeMode.system => 'Système',
+                    ThemeMode.light => 'Clair',
+                    ThemeMode.dark => 'Sombre',
+                  }} · Navigation : ${preferences.navigationLayout.label}',
+                ),
+                Text(
+                  preferences.simpleMode
+                      ? 'Mode simple : les outils avancés restent dans Plus.'
+                      : 'Mode avancé : tous les outils sont visibles.',
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton(
+                  onPressed: () => _appearance(context, ref, preferences),
+                  child: const Text('Modifier l’apparence'),
+                ),
+              ],
+            ),
           ),
           Surface(
             child: Column(
@@ -67,6 +100,9 @@ class SettingsView extends ConsumerWidget {
                 Text(
                   'Heure préférée : ${settings.reminderHour.toString().padLeft(2, '0')}:00 · Préavis : ${settings.leadDays} jour(s)',
                 ),
+                Text(
+                  'Planification par défaut : ${settings.planningDefaultMode.label} · Son : ${settings.notificationSound ? 'activé' : 'coupé'}',
+                ),
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 12,
@@ -75,6 +111,10 @@ class SettingsView extends ConsumerWidget {
                     OutlinedButton(
                       onPressed: () => _reminders(context, ref, data),
                       child: const Text('Configurer les rappels'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _planningSettings(context, ref, data),
+                      child: const Text('Planification et son'),
                     ),
                     TextButton(
                       onPressed: () => perform(context, () async {
@@ -86,7 +126,12 @@ class SettingsView extends ConsumerWidget {
                             'Autorisez les notifications dans les paramètres Android.',
                           );
                         }
-                        await ref.read(notificationServiceProvider).test();
+                        await ref
+                            .read(notificationServiceProvider)
+                            .test(
+                              sound: settings.notificationSound,
+                              vibration: settings.notificationVibration,
+                            );
                       }, success: 'Notification de test demandée au système.'),
                       child: const Text('Tester une notification'),
                     ),
@@ -94,7 +139,7 @@ class SettingsView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Android peut retarder les rappels selon ses réglages de batterie. Sur Windows, cette version utilise le centre de rappels ; la programmation système attend un packaging MSIX.',
+                  'Android peut retarder les rappels selon ses réglages de batterie. macOS utilise les notifications système. Windows et Linux affichent les échéances dans l’application et le centre de rappels.',
                   style: TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
@@ -375,6 +420,132 @@ class SettingsView extends ConsumerWidget {
                 'reminderDay': v['reminderDay'],
               }),
             );
+      },
+    );
+  }
+
+  Future<void> _appearance(
+    BuildContext context,
+    WidgetRef ref,
+    AppPreferences preferences,
+  ) => showRecordEditor(
+    context,
+    title: 'Apparence et navigation',
+    description: 'Choisissez le thème et la disposition du menu. Le mode simple garde les outils avancés dans Plus.',
+    fields: [
+      EditorField(
+        'themeMode',
+        'Thème',
+        kind: FieldKind.choice,
+        initial: preferences.themeMode.name,
+        choices: const {
+          'system': 'Système',
+          'light': 'Clair',
+          'dark': 'Sombre',
+        },
+      ),
+      EditorField(
+        'navigationLayout',
+        'Disposition sur ordinateur',
+        kind: FieldKind.choice,
+        initial: preferences.navigationLayout.name,
+        choices: {
+          for (final layout in NavigationLayout.values)
+            layout.name: layout.label,
+        },
+      ),
+      EditorField(
+        'simpleMode',
+        'Mode simple',
+        kind: FieldKind.toggle,
+        initial: preferences.simpleMode,
+      ),
+    ],
+    onSave: (v) async {
+      final controller = ref.read(appPreferencesProvider.notifier);
+      await controller.setThemeMode(ThemeMode.values.byName(v['themeMode']));
+      await controller.setNavigationLayout(
+        NavigationLayout.values.byName(v['navigationLayout']),
+      );
+      await controller.setSimpleMode(v['simpleMode'] == true);
+    },
+  );
+
+  Future<void> _planningSettings(
+    BuildContext context,
+    WidgetRef ref,
+    FinanceData data,
+  ) {
+    final s = data.settings;
+    return showRecordEditor(
+      context,
+      title: 'Planification, notifications et son',
+      description: 'Les échéances automatiques sont comptabilisées à l’ouverture sur Windows et par le worker Android en arrière-plan. L’identifiant déterministe empêche tout doublon.',
+      fields: [
+        EditorField(
+          'planningDefaultMode',
+          'Traitement par défaut',
+          kind: FieldKind.choice,
+          initial: s.planningDefaultMode.name,
+          choices: {
+            for (final mode in PlanActionMode.values) mode.name: mode.label,
+          },
+        ),
+        EditorField(
+          'backgroundSyncEnabled',
+          'Synchroniser en arrière-plan sur Android',
+          kind: FieldKind.toggle,
+          initial: s.backgroundSyncEnabled,
+        ),
+        EditorField(
+          'notificationsEnabled',
+          'Activer les notifications système',
+          kind: FieldKind.toggle,
+          initial: s.notificationsEnabled,
+        ),
+        EditorField(
+          'notificationSound',
+          'Jouer un son',
+          kind: FieldKind.toggle,
+          initial: s.notificationSound,
+        ),
+        EditorField(
+          'notificationVibration',
+          'Vibrer sur Android',
+          kind: FieldKind.toggle,
+          initial: s.notificationVibration,
+        ),
+        EditorField(
+          'reminderHour',
+          'Heure des rappels (0 à 23)',
+          kind: FieldKind.integer,
+          initial: s.reminderHour,
+        ),
+        EditorField(
+          'leadDays',
+          'Préavis en jours (0 à 30)',
+          kind: FieldKind.integer,
+          initial: s.leadDays,
+        ),
+      ],
+      onSave: (v) async {
+        final hour = v['reminderHour'] as int;
+        final lead = v['leadDays'] as int;
+        if (hour < 0 || hour > 23 || lead < 0 || lead > 30) {
+          throw const FormatException('Heure ou préavis invalide.');
+        }
+        if (v['notificationsEnabled'] == true && !s.notificationsEnabled) {
+          if (!await ref
+              .read(notificationServiceProvider)
+              .requestPermission()) {
+            throw const FormatException(
+              'Les notifications n’ont pas été autorisées. Le centre de rappels reste disponible.',
+            );
+          }
+        }
+        await ref
+            .read(financeControllerProvider.notifier)
+            .saveSettings(SettingsModel.fromJson({...s.toJson(), ...v}));
       },
     );
   }

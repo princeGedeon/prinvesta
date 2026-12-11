@@ -68,6 +68,114 @@ class FinanceService {
           .where((e) => !data.category(e.plan.categoryId).type.incoming)
           .fold(0, (sum, e) => sum + e.plan.amount);
 
+  String plannedTransactionId(String planId, String occurrenceKey) =>
+      'plan-$planId-$occurrenceKey';
+
+  /// Toutes les échéances automatiques arrivées à terme, y compris les mois
+  /// oubliés. Utilisé au démarrage, au retour dans l'app et par le worker
+  /// Android.
+  List<PlannedOccurrence> duePlannedOccurrences(
+    FinanceData data,
+    DateTime now,
+  ) {
+    final today = DateTime(now.year, now.month, now.day);
+    final lastMonth = DateTime(now.year, now.month);
+    final due = <PlannedOccurrence>[];
+    for (final plan in data.plannedOperations) {
+      if (!plan.active || plan.actionMode != PlanActionMode.automatic) continue;
+      var cursor = DateTime(plan.date.year, plan.date.month);
+      var guard = 0;
+      while (!cursor.isAfter(lastMonth) && guard++ < 600) {
+        final occurrence = plan.occurrenceIn(cursor);
+        if (occurrence != null && !occurrence.isAfter(today)) {
+          due.add(PlannedOccurrence(plan, occurrence));
+        }
+        cursor = DateTime(cursor.year, cursor.month + 1);
+      }
+    }
+    due.sort((a, b) => a.date.compareTo(b.date));
+    return due;
+  }
+
+  /// Crée l'opération réelle d'une échéance et marque la planification comme
+  /// comptabilisée. L'identifiant est déterministe : une double exécution
+  /// (démarrage + worker Android) ne peut pas créer deux opérations.
+  FinanceData postPlannedOccurrence(
+    FinanceData data,
+    PlannedOperationModel plan,
+    DateTime occurrence,
+  ) {
+    final key = plan.occurrenceKey(occurrence);
+    final transactionId = plannedTransactionId(plan.id, key);
+    final alreadyPosted = data.transactions.any(
+      (t) =>
+          t.id == transactionId ||
+          (t.plannedOperationId == plan.id && t.plannedOccurrenceKey == key),
+    );
+    var next = data;
+    if (!alreadyPosted) {
+      final category = data.category(plan.categoryId);
+      final account = data.account(plan.accountId);
+      final converted = convert(
+        data,
+        plan.amount,
+        Currency.xof,
+        account.currency,
+      );
+      final transaction = TransactionModel(
+        id: transactionId,
+        date: DateTime(occurrence.year, occurrence.month, occurrence.day),
+        categoryId: plan.categoryId,
+        accountId: plan.accountId,
+        amount: converted == 0 ? 1 : converted,
+        payment: 'Virement',
+        note: plan.note,
+        plannedOperationId: plan.id,
+        plannedOccurrenceKey: key,
+        essentialOverride: category.essential,
+        fixedOverride: category.fixed,
+        titheEligibleOverride: category.titheEligible,
+      );
+      next = data.copyWith(transactions: [...data.transactions, transaction]);
+    }
+    return next.copyWith(
+      plannedOperations: [
+        for (final p in next.plannedOperations)
+          if (p.id == plan.id)
+            p.copyWith(
+              confirmedKeys: {...p.confirmedKeys, key},
+              active: p.recurrence == PlanRecurrence.once ? false : p.active,
+            )
+          else
+            p,
+      ],
+    );
+  }
+
+  ({FinanceData data, int posted, bool changed}) autoPostDuePlans(
+    FinanceData data,
+    DateTime now,
+  ) {
+    var next = data;
+    var posted = 0;
+    var changed = false;
+    for (final due in duePlannedOccurrences(data, now)) {
+      final plan = next.plannedOperations
+          .where((p) => p.id == due.plan.id)
+          .firstOrNull;
+      if (plan == null) continue;
+      final key = plan.occurrenceKey(due.date);
+      final before = next.transactions.length;
+      next = postPlannedOccurrence(next, plan, due.date);
+      if (next.transactions.length > before) posted++;
+      if (next.transactions.length > before ||
+          !plan.confirmedKeys.contains(key)) {
+        changed = true;
+      }
+    }
+    return (data: next, posted: posted, changed: changed);
+  }
+
   /// Taux de conversion d'une devise vers la devise de référence (FCFA).
   double rateToBase(FinanceData data, Currency currency) => switch (currency) {
     Currency.xof => 1,

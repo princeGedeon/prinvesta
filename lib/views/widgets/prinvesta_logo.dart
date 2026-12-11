@@ -93,7 +93,7 @@ class PrinvestaLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = light ? Colors.white : AppColors.ink;
+    final ink = light ? Colors.white : Theme.of(context).colorScheme.onSurface;
     final accent = light ? const Color(0xFF9DB7FF) : AppColors.blue;
     return Row(
       mainAxisSize: MainAxisSize.min,

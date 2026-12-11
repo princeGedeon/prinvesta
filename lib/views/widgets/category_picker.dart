@@ -27,7 +27,7 @@ Future<CategoryModel?> showCategoryPicker(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: const Color(0xFFF8FAFC),
+    backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (_) => _CategoryPickerSheet(categories: categories, title: title),
   );
 }

@@ -12,6 +12,7 @@ on:
       - 'android/**'
       - 'windows/**'
       - 'linux/**'
+      - 'macos/**'
       - 'assets/**'
       - 'pubspec.*'
       - 'analysis_options.yaml'
@@ -24,6 +25,7 @@ on:
       - 'android/**'
       - 'windows/**'
       - 'linux/**'
+      - 'macos/**'
       - 'assets/**'
       - 'pubspec.*'
       - 'analysis_options.yaml'
@@ -194,6 +196,45 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  macos:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)"
+          test -n "$version"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build macOS release
+        run: flutter build macos --release
+
+      - name: Package macOS app and DMG
+        shell: bash
+        run: bash tool/package_macos.sh '${{ steps.version.outputs.value }}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prinvesta-macos
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' && needs.linux.result == 'success'
     needs: [windows, linux]
@@ -232,10 +273,13 @@ jobs:
           - Linux : archive `.tar.gz` x64 du bundle Flutter, non signée.
             Décompressez puis lancez `./Prinvesta/Prinvesta` (GTK 3 et
             libsecret requis).
+          - macOS : archive `.zip` et image `.dmg` ajoutées par le job
+            d'assemblage, signées ad hoc (non notariées).
 
           Pour une diffusion publique, utilisez un certificat de signature de
-          code délivré par une autorité reconnue pour Windows, et signez
-          l'archive Linux avec votre propre clé.
+          code délivré par une autorité reconnue pour Windows, une signature
+          Developer ID + notarisation pour macOS, et signez l'archive Linux
+          avec votre propre clé.
 
           L'APK Android est publié dans un second temps par le job d'assemblage.
           EOF
@@ -253,7 +297,7 @@ jobs:
 
   publish_extra_assets:
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success' && needs.linux.result == 'success'
-    needs: [release, android, linux]
+    needs: [release, android, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -272,6 +316,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           ANDROID_RESULT: ${{ needs.android.result }}
+          MACOS_RESULT: ${{ needs.macos.result }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -290,9 +335,13 @@ jobs:
             l'éditeur sur votre machine.
           - Linux : archive \`.tar.gz\` x64 non signée, à décompresser puis lancer
             avec \`./Prinvesta/Prinvesta\`.
+          - macOS : archive \`.zip\` et image \`.dmg\` signées ad hoc, pour Intel
+            et Apple Silicon via Rosetta 2. Une diffusion publique nécessite
+            une signature Developer ID et une notarisation Apple.
           - Android : APK release signé avec la clé de débogage Flutter, prévu
             pour l'installation personnelle et les tests, pas pour le Play Store.
           - Résultat du job Android : ${ANDROID_RESULT}.
+          - Résultat du job macOS : ${MACOS_RESULT}.
 
           Pour une diffusion publique, remplacez le certificat de test Windows
           par un certificat de signature de code délivré par une autorité

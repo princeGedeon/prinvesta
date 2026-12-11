@@ -1,4 +1,5 @@
 import 'enums.dart';
+import 'planned_operation_model.dart';
 
 class TitheRule {
   const TitheRule({required this.from, required this.basisPoints});
@@ -21,6 +22,10 @@ class SettingsModel {
     this.openingDonationDue = 0,
     this.carryDonations = true,
     this.notificationsEnabled = false,
+    this.notificationSound = true,
+    this.notificationVibration = true,
+    this.backgroundSyncEnabled = true,
+    this.planningDefaultMode = PlanActionMode.manual,
     this.reminderDay = 5,
     this.reminderHour = 19,
     this.leadDays = 2,
@@ -43,7 +48,13 @@ class SettingsModel {
       leadDays,
       alertPercent;
   final int needsPercent, wantsPercent, savingsPercent, donationsPercent;
-  final bool carryDonations, notificationsEnabled, dailyReminder;
+  final bool carryDonations,
+      notificationsEnabled,
+      notificationSound,
+      notificationVibration,
+      backgroundSyncEnabled,
+      dailyReminder;
+  final PlanActionMode planningDefaultMode;
 
   /// Valeur en FCFA d'une unité de devise étrangère.
   final double eurRate, usdRate;
@@ -69,6 +80,10 @@ class SettingsModel {
     'openingDonationDue': openingDonationDue,
     'carryDonations': carryDonations,
     'notificationsEnabled': notificationsEnabled,
+    'notificationSound': notificationSound,
+    'notificationVibration': notificationVibration,
+    'backgroundSyncEnabled': backgroundSyncEnabled,
+    'planningDefaultMode': planningDefaultMode.name,
     'reminderDay': reminderDay,
     'reminderHour': reminderHour,
     'leadDays': leadDays,
@@ -91,6 +106,12 @@ class SettingsModel {
     openingDonationDue: j['openingDonationDue'],
     carryDonations: j['carryDonations'],
     notificationsEnabled: j['notificationsEnabled'],
+    notificationSound: j['notificationSound'] ?? true,
+    notificationVibration: j['notificationVibration'] ?? true,
+    backgroundSyncEnabled: j['backgroundSyncEnabled'] ?? true,
+    planningDefaultMode: PlanActionMode.values.byName(
+      j['planningDefaultMode'] ?? PlanActionMode.manual.name,
+    ),
     reminderDay: j['reminderDay'],
     reminderHour: j['reminderHour'],
     leadDays: j['leadDays'],

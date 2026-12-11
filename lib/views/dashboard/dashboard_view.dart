@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
+import '../../controllers/app_preferences_controller.dart';
 import '../../controllers/finance_controller.dart';
 import '../../controllers/reminder_controller.dart';
 import '../../core/formatters.dart';
+import '../../models/app_preferences.dart';
 import '../../models/finance_data.dart';
 import '../../services/finance_service.dart';
 import '../transactions/transaction_details.dart';
@@ -23,9 +25,16 @@ class DashboardView extends StatelessWidget {
     builder: (context, ref, data, month) {
       final finance = ref.read(financeServiceProvider),
           summary = finance.summarize(data, month);
+      final preferences =
+          ref.watch(appPreferencesProvider).value ?? const AppPreferences();
+      final simple = preferences.simpleMode;
       final plannedIncome = finance.plannedIncome(data, month),
           plannedExpense = finance.plannedExpense(data, month),
           plannedCount = finance.plannedInMonth(data, month).length;
+      final duePlans = finance
+          .plannedInMonth(data, month)
+          .where((e) => !e.date.isAfter(DateTime.now()))
+          .toList();
       final upcoming = ref.watch(remindersProvider).take(4).toList();
       final recent = finance.inMonth(data, month).toList()
         ..sort((a, b) => b.date.compareTo(a.date));
@@ -94,6 +103,57 @@ class DashboardView extends StatelessWidget {
             const InfoBanner(
               'Certains comptes ne disposent pas de relevé à cette date. Le disponible et le patrimoine historiques sont incomplets.',
               warning: true,
+            ),
+          if (duePlans.isNotEmpty)
+            Surface(
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.blue.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.event_available_outlined,
+                      color: AppColors.blue,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          duePlans.length == 1
+                              ? '1 échéance planifiée à traiter'
+                              : '${duePlans.length} échéances planifiées à traiter',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          duePlans.any(
+                                (e) =>
+                                    e.plan.actionMode ==
+                                    PlanActionMode.automatic,
+                              )
+                              ? 'Les échéances automatiques sont comptabilisées à l’ouverture. Vérifiez les autres.'
+                              : 'Vérifiez-les puis comptabilisez-les depuis la planification.',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/planning'),
+                    child: const Text('Ouvrir'),
+                  ),
+                ],
+              ),
             ),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -201,7 +261,9 @@ class DashboardView extends StatelessWidget {
                   ],
                 ),
               );
-              return constraints.maxWidth >= 1000
+              return simple
+                  ? available
+                  : constraints.maxWidth >= 1000
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -227,31 +289,33 @@ class DashboardView extends StatelessWidget {
                 color: AppColors.green,
               ),
               Metric('Consommation', moneyBase(data, summary.expenses)),
-              Metric('Soutien familial', moneyBase(data, summary.family)),
               Metric(
                 'Épargne nette',
                 moneyBase(data, summary.savings),
                 color: AppColors.blue,
               ),
               Metric(
-                'Dons versés',
-                moneyBase(data, summary.donations),
-                detail: 'À verser : ${moneyBase(data, summary.donationDue)}',
-              ),
-              Metric(
                 'Patrimoine financier net',
                 moneyBase(data, summary.netWorth),
               ),
-              Metric(
-                'Projection planifiée',
-                moneyBase(data, plannedIncome - plannedExpense),
-                detail: plannedCount == 0
-                    ? 'Aucune échéance ce mois'
-                    : '$plannedCount échéance(s) non comptabilisée(s)',
-                color: plannedIncome - plannedExpense < 0
-                    ? AppColors.amber
-                    : AppColors.blue,
-              ),
+              if (!simple) ...[
+                Metric('Soutien familial', moneyBase(data, summary.family)),
+                Metric(
+                  'Dons versés',
+                  moneyBase(data, summary.donations),
+                  detail: 'À verser : ${moneyBase(data, summary.donationDue)}',
+                ),
+                Metric(
+                  'Projection planifiée',
+                  moneyBase(data, plannedIncome - plannedExpense),
+                  detail: plannedCount == 0
+                      ? 'Aucune échéance ce mois'
+                      : '$plannedCount échéance(s) non comptabilisée(s)',
+                  color: plannedIncome - plannedExpense < 0
+                      ? AppColors.amber
+                      : AppColors.blue,
+                ),
+              ],
             ],
           ),
           LayoutBuilder(
@@ -319,7 +383,9 @@ class DashboardView extends StatelessWidget {
                   ],
                 ),
               );
-              return constraints.maxWidth > 950
+              return simple
+                  ? reminders
+                  : constraints.maxWidth > 950
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -335,76 +401,77 @@ class DashboardView extends StatelessWidget {
                     );
             },
           ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Répartition de mes revenus',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Plafonds pour les besoins et envies ; objectifs minimums pour l’épargne et les dons.',
-                  style: TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 20),
-                for (final group in [
-                  BudgetGroup.needs,
-                  BudgetGroup.wants,
-                  BudgetGroup.savings,
-                  BudgetGroup.donations,
-                ])
-                  Builder(
-                    builder: (context) {
-                      final actual = finance
-                          .inMonth(data, month)
-                          .where(
-                            (t) =>
-                                data.category(t.categoryId).group == group &&
-                                !data.category(t.categoryId).type.incoming,
-                          )
-                          .fold(
-                            0,
-                            (s, t) => s + finance.transactionToBase(data, t),
-                          );
-                      final target = switch (group) {
-                        BudgetGroup.needs => data.settings.needsPercent,
-                        BudgetGroup.wants => data.settings.wantsPercent,
-                        BudgetGroup.savings => data.settings.savingsPercent,
-                        _ => data.settings.donationsPercent,
-                      };
-                      final ratio = summary.income == 0
-                          ? 0.0
-                          : math.max(0, actual / summary.income);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: Column(
-                          children: [
-                            _line(
-                              '${group.label} · cible $target %',
-                              '${summary.income == 0 ? '—' : (ratio * 100).toStringAsFixed(1)} %   ${moneyBase(data, actual)}',
-                            ),
-                            const SizedBox(height: 7),
-                            LinearProgressIndicator(
-                              value: ratio.clamp(0, 1).toDouble(),
-                              minHeight: 7,
-                              borderRadius: BorderRadius.circular(4),
-                              color: group == BudgetGroup.donations
-                                  ? AppColors.amber
-                                  : group == BudgetGroup.savings
-                                  ? AppColors.green
-                                  : AppColors.blue,
-                              backgroundColor: AppColors.background,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+          if (!simple)
+            Surface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Répartition de mes revenus',
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Plafonds pour les besoins et envies ; objectifs minimums pour l’épargne et les dons.',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 20),
+                  for (final group in [
+                    BudgetGroup.needs,
+                    BudgetGroup.wants,
+                    BudgetGroup.savings,
+                    BudgetGroup.donations,
+                  ])
+                    Builder(
+                      builder: (context) {
+                        final actual = finance
+                            .inMonth(data, month)
+                            .where(
+                              (t) =>
+                                  data.category(t.categoryId).group == group &&
+                                  !data.category(t.categoryId).type.incoming,
+                            )
+                            .fold(
+                              0,
+                              (s, t) => s + finance.transactionToBase(data, t),
+                            );
+                        final target = switch (group) {
+                          BudgetGroup.needs => data.settings.needsPercent,
+                          BudgetGroup.wants => data.settings.wantsPercent,
+                          BudgetGroup.savings => data.settings.savingsPercent,
+                          _ => data.settings.donationsPercent,
+                        };
+                        final ratio = summary.income == 0
+                            ? 0.0
+                            : math.max(0, actual / summary.income);
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: Column(
+                            children: [
+                              _line(
+                                '${group.label} · cible $target %',
+                                '${summary.income == 0 ? '—' : (ratio * 100).toStringAsFixed(1)} %   ${moneyBase(data, actual)}',
+                              ),
+                              const SizedBox(height: 7),
+                              LinearProgressIndicator(
+                                value: ratio.clamp(0, 1).toDouble(),
+                                minHeight: 7,
+                                borderRadius: BorderRadius.circular(4),
+                                color: group == BudgetGroup.donations
+                                    ? AppColors.amber
+                                    : group == BudgetGroup.savings
+                                    ? AppColors.green
+                                    : AppColors.blue,
+                                backgroundColor: Theme.of(context).dividerColor,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
           Surface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,7 +722,7 @@ class _MobileDashboard extends StatelessWidget {
               _QuickAction(
                 icon: Icons.swap_horiz,
                 label: 'Transfert',
-                color: AppColors.ink,
+                color: AppColors.blue,
                 onTap: () => _pickCategory(
                   context,
                   data,
@@ -781,7 +848,7 @@ class _MobileDashboard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: data.category(t.categoryId).type.incoming
                               ? AppColors.green
-                              : AppColors.ink,
+                              : Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                       onTap: () => _details(context, t),
@@ -864,7 +931,7 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(14),
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -873,7 +940,7 @@ class _QuickAction extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Row(
           children: [

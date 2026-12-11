@@ -28,10 +28,21 @@ class PlanningView extends ConsumerWidget {
           PageHeading(
             'Planification',
             'Anticipez un revenu, une charge ou un projet. Rien n’est compté dans le solde tant que vous ne confirmez pas l’échéance dans le journal.',
-            action: FilledButton.icon(
-              onPressed: () => _edit(context, ref, data),
-              icon: const Icon(Icons.add),
-              label: const Text('Nouvelle planification'),
+            action: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _sync(context, ref),
+                  icon: const Icon(Icons.sync),
+                  label: const Text('Synchroniser'),
+                ),
+                FilledButton.icon(
+                  onPressed: () => _edit(context, ref, data),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nouvelle planification'),
+                ),
+              ],
             ),
           ),
           Wrap(
@@ -104,7 +115,7 @@ class PlanningView extends ConsumerWidget {
                       ),
                       title: Text(data.category(plan.categoryId).name),
                       subtitle: Text(
-                        '${plan.recurrence.label} · début ${shortDate(plan.date)}'
+                        '${plan.recurrence.label} · ${plan.actionMode.label} · début ${shortDate(plan.date)}'
                         '${plan.endDate == null ? '' : ' · fin ${shortDate(plan.endDate!)}'}',
                       ),
                       trailing: Row(
@@ -145,6 +156,19 @@ class PlanningView extends ConsumerWidget {
       );
     },
   );
+
+  Future<void> _sync(BuildContext context, WidgetRef ref) async {
+    await perform(context, () async {
+      final posted = await ref
+          .read(financeControllerProvider.notifier)
+          .syncPlannedOperations();
+      if (posted == 0) {
+        throw const FormatException(
+          'Aucune nouvelle échéance automatique à comptabiliser.',
+        );
+      }
+    }, success: 'Échéances automatiques comptabilisées.');
+  }
 
   Future<void> _confirmOccurrence(
     BuildContext context,
@@ -292,6 +316,16 @@ class PlanningView extends ConsumerWidget {
           initial: plan?.endDate,
         ),
         EditorField(
+          'actionMode',
+          'Traitement de l’échéance',
+          kind: FieldKind.choice,
+          initial: (plan?.actionMode ?? data.settings.planningDefaultMode).name,
+          choices: {
+            for (final mode in PlanActionMode.values) mode.name: mode.label,
+          },
+          help: 'Manuel : vous confirmez. Automatique : l’opération est créée à l’échéance. Notification seulement : aucune écriture automatique.',
+        ),
+        EditorField(
           'note',
           'Note / objet',
           kind: FieldKind.multiline,
@@ -330,6 +364,7 @@ class PlanningView extends ConsumerWidget {
                 endDate: end,
                 note: v['note'] ?? '',
                 active: v['active'] ?? true,
+                actionMode: PlanActionMode.values.byName(v['actionMode']),
                 confirmedKeys: plan?.confirmedKeys ?? const {},
               ),
             );
@@ -361,7 +396,8 @@ class _OccurrenceTile extends StatelessWidget {
       title: Text(category.name),
       subtitle: Text(
         '${shortDate(occurrence.date)} · ${data.account(plan.accountId).name}'
-        '${plan.recurrence == PlanRecurrence.monthly ? ' · chaque mois' : ''}',
+        '${plan.recurrence == PlanRecurrence.monthly ? ' · chaque mois' : ''}'
+        ' · ${plan.actionMode.label}',
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -370,7 +406,9 @@ class _OccurrenceTile extends StatelessWidget {
             moneyBase(data, plan.amount),
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: income ? AppColors.green : AppColors.ink,
+              color: income
+                  ? AppColors.green
+                  : Theme.of(context).colorScheme.onSurface,
             ),
           ),
           PopupMenuButton<String>(

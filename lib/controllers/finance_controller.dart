@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../core/formatters.dart';
 import '../models/finance_data.dart';
+import '../services/background_sync_service.dart';
 import '../services/finance_service.dart';
 import 'session_controller.dart';
 
@@ -128,45 +128,24 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
   Future<void> confirmPlannedOccurrence(
     PlannedOperationModel plan,
     DateTime occurrence,
-  ) => mutate((d) {
-    final category = d.category(plan.categoryId);
-    final account = d.account(plan.accountId);
-    final service = const FinanceService();
-    final amount = service.convert(
-      d,
-      plan.amount,
-      Currency.xof,
-      account.currency,
+  ) => mutate(
+    (d) => const FinanceService().postPlannedOccurrence(d, plan, occurrence),
+  );
+
+  /// Comptabilise les échéances automatiques arrivées à terme.
+  /// Retourne le nombre d'opérations réellement créées.
+  Future<int> syncPlannedOperations({DateTime? now}) async {
+    final current = state.requireValue;
+    if (current == null) return 0;
+    final result = const FinanceService().autoPostDuePlans(
+      current,
+      now ?? DateTime.now(),
     );
-    if (amount == 0) {
-      throw const FormatException(
-        'Le montant planifié est trop petit pour ce compte.',
-      );
-    }
-    final transaction = TransactionModel(
-      id: const Uuid().v4(),
-      date: DateTime(occurrence.year, occurrence.month, occurrence.day),
-      categoryId: plan.categoryId,
-      accountId: plan.accountId,
-      amount: amount,
-      payment: 'Virement',
-      note: plan.note,
-      essentialOverride: category.essential,
-      fixedOverride: category.fixed,
-      titheEligibleOverride: category.titheEligible,
-    );
-    final updated = plan.copyWith(
-      confirmedKeys: {...plan.confirmedKeys, plan.occurrenceKey(occurrence)},
-      active: plan.recurrence == PlanRecurrence.once ? false : plan.active,
-    );
-    return d.copyWith(
-      transactions: [...d.transactions, transaction],
-      plannedOperations: [
-        for (final p in d.plannedOperations)
-          if (p.id == plan.id) updated else p,
-      ],
-    );
-  });
+    if (!result.changed) return 0;
+    await mutate((_) => result.data);
+    return result.posted;
+  }
+
   Future<void> saveCommitment(CommitmentModel value) => mutate(
     (d) => d.copyWith(
       commitments: [...d.commitments.where((e) => e.id != value.id), value],
@@ -229,7 +208,10 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
       reviews: [...d.reviews.where((e) => e.id != value.id), value],
     ),
   );
-  Future<void> saveSettings(SettingsModel value) =>
-      mutate((d) => d.copyWith(settings: value));
+  Future<void> saveSettings(SettingsModel value) async {
+    await mutate((d) => d.copyWith(settings: value));
+    await configureBackgroundSync(value.backgroundSyncEnabled);
+  }
+
   Future<void> replace(FinanceData value) => mutate((_) => value);
 }

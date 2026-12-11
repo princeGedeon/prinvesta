@@ -55,7 +55,9 @@ Future<void> showTransactionDetails(
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: incoming ? AppColors.green : AppColors.ink,
+                    color: incoming
+                        ? AppColors.green
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],

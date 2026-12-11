@@ -6,6 +6,15 @@ enum PlanRecurrence {
   final String label;
 }
 
+enum PlanActionMode {
+  manual('Manuel'),
+  automatic('Automatique'),
+  notification('Notification seulement');
+
+  const PlanActionMode(this.label);
+  final String label;
+}
+
 /// Projet ou charge prévue. Elle n'entre jamais dans le solde tant que
 /// l'utilisateur ne l'a pas confirmée dans le journal.
 class PlannedOperationModel {
@@ -19,6 +28,7 @@ class PlannedOperationModel {
     this.endDate,
     this.note = '',
     this.active = true,
+    this.actionMode = PlanActionMode.manual,
     this.confirmedKeys = const {},
   });
 
@@ -31,6 +41,7 @@ class PlannedOperationModel {
   final DateTime? endDate;
   final String note;
   final bool active;
+  final PlanActionMode actionMode;
 
   /// Échéances déjà transformées en opérations réelles.
   final Set<String> confirmedKeys;
@@ -76,6 +87,7 @@ class PlannedOperationModel {
     bool clearEndDate = false,
     String? note,
     bool? active,
+    PlanActionMode? actionMode,
     Set<String>? confirmedKeys,
   }) => PlannedOperationModel(
     id: id ?? this.id,
@@ -87,6 +99,7 @@ class PlannedOperationModel {
     endDate: clearEndDate ? null : endDate ?? this.endDate,
     note: note ?? this.note,
     active: active ?? this.active,
+    actionMode: actionMode ?? this.actionMode,
     confirmedKeys: confirmedKeys ?? this.confirmedKeys,
   );
 
@@ -100,6 +113,7 @@ class PlannedOperationModel {
     'endDate': endDate?.toIso8601String(),
     'note': note,
     'active': active,
+    'actionMode': actionMode.name,
     'confirmedKeys': confirmedKeys.toList(),
   };
 
@@ -116,6 +130,9 @@ class PlannedOperationModel {
         endDate: j['endDate'] == null ? null : DateTime.parse(j['endDate']),
         note: j['note'] ?? '',
         active: j['active'] ?? true,
+        actionMode: PlanActionMode.values.byName(
+          j['actionMode'] ?? PlanActionMode.manual.name,
+        ),
         confirmedKeys: {
           for (final key in (j['confirmedKeys'] as List? ?? const []))
             key as String,

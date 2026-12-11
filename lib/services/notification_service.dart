@@ -12,14 +12,26 @@ class NotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   void Function(String route)? onOpen;
-  static const details = NotificationDetails(
+
+  NotificationDetails _details({
+    required bool sound,
+    required bool vibration,
+  }) => NotificationDetails(
     android: AndroidNotificationDetails(
       'prinvesta_private_reminders',
       'Rappels financiers',
       channelDescription: 'Rappels sans montant ni nom de bénéficiaire',
       visibility: NotificationVisibility.private,
-      importance: Importance.defaultImportance,
+      importance: sound ? Importance.high : Importance.defaultImportance,
+      playSound: sound,
+      enableVibration: vibration,
     ),
+    macOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: sound,
+    ),
+    linux: const LinuxNotificationDetails(),
   );
 
   Future<void> initialize() async {
@@ -30,6 +42,15 @@ class NotificationService {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_notification'),
+        macOS: DarwinInitializationSettings(
+          requestAlertPermission: true,
+          requestBadgePermission: true,
+          requestSoundPermission: true,
+          defaultPresentAlert: true,
+          defaultPresentBadge: true,
+          defaultPresentSound: true,
+        ),
+        linux: LinuxInitializationSettings(defaultActionName: 'Ouvrir'),
         windows: WindowsInitializationSettings(
           appName: 'Prinvesta',
           appUserModelId: 'Prinvesta.Finance.Desktop',
@@ -44,7 +65,15 @@ class NotificationService {
 
   Future<bool> requestPermission() async {
     await initialize();
-    if (!Platform.isAndroid) return true;
+    if (!Platform.isAndroid && !Platform.isMacOS) return true;
+    if (Platform.isMacOS) {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                MacOSFlutterLocalNotificationsPlugin
+              >()
+              ?.requestPermissions(alert: true, badge: true, sound: true) ??
+          false;
+    }
     return await _plugin
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
@@ -55,12 +84,10 @@ class NotificationService {
 
   Future<String?> synchronize(FinanceData data) async {
     await initialize();
-    if (Platform.isWindows) {
-      // Sans identité MSIX, l'annulation des toasts n'est pas fiable.
-      // Ne pas programmer des rappels qui survivraient à un changement de profil.
-      return data.settings.notificationsEnabled
-          ? 'Windows : consultez le centre de rappels. La programmation système nécessite un packaging MSIX, non activé dans cette version.'
-          : null;
+    if (Platform.isWindows || Platform.isLinux) {
+      // Windows et Linux affichent les échéances dans l'application et le
+      // centre de rappels ; Android et macOS reçoivent la programmation.
+      return null;
     }
     await _plugin.cancelAll();
     if (!data.settings.notificationsEnabled) return null;
@@ -72,6 +99,10 @@ class NotificationService {
     if (enabled == false) {
       return 'Les notifications sont refusées par Android. Les rappels restent accessibles dans l’application.';
     }
+    final details = _details(
+      sound: data.settings.notificationSound,
+      vibration: data.settings.notificationVibration,
+    );
     final now = DateTime.now();
     final reminders = const ReminderService().build(data, now);
     for (final reminder in reminders.take(60)) {
@@ -90,6 +121,38 @@ class NotificationService {
         payload: reminder.route,
       );
     }
+    final months = [
+      for (var i = 0; i < 4; i++) DateTime(now.year, now.month + i),
+    ];
+    var planned = 0;
+    for (final plan in data.plannedOperations) {
+      if (!plan.active || planned >= 60) continue;
+      for (final month in months) {
+        if (planned >= 60) break;
+        final date = plan.occurrenceIn(month);
+        if (date == null) continue;
+        final when = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          data.settings.reminderHour,
+        );
+        if (!when.isAfter(now)) continue;
+        final key = plan.occurrenceKey(date);
+        await _plugin.zonedSchedule(
+          id: _stableId('plan:${plan.id}:$key'),
+          title: 'Prinvesta · Planification',
+          body: plan.actionMode == PlanActionMode.automatic
+              ? 'Une échéance prévue aujourd’hui. Elle sera comptabilisée à l’ouverture de l’application.'
+              : 'Une échéance planifiée vous attend. Ouvrez Prinvesta pour la vérifier.',
+          scheduledDate: tz.TZDateTime.from(when, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: '/planning',
+        );
+        planned++;
+      }
+    }
     return null;
   }
 
@@ -101,13 +164,13 @@ class NotificationService {
     return hash;
   }
 
-  Future<void> test() async {
+  Future<void> test({bool sound = true, bool vibration = true}) async {
     await initialize();
     await _plugin.show(
       id: 2147483646,
       title: 'Prinvesta',
       body: 'Vos rappels privés sont prêts.',
-      notificationDetails: details,
+      notificationDetails: _details(sound: sound, vibration: vibration),
       payload: '/reminders',
     );
   }

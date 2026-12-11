@@ -10,61 +10,74 @@ abstract final class AppColors {
       muted = Color(0xFF64748B);
 }
 
-ThemeData buildTheme() {
+ThemeData buildTheme({Brightness brightness = Brightness.light}) {
+  final dark = brightness == Brightness.dark;
+  final surface = dark ? const Color(0xFF111B2B) : Colors.white;
+  final background = dark ? const Color(0xFF0B1220) : AppColors.background;
+  final onSurface = dark ? const Color(0xFFE5EAF2) : AppColors.ink;
+  final border = dark ? const Color(0xFF263449) : const Color(0xFFE2E8F0);
+  final fill = dark ? const Color(0xFF0F1929) : const Color(0xFFF8FAFC);
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.blue,
-    surface: Colors.white,
+    brightness: brightness,
+    surface: surface,
   );
   return ThemeData(
     useMaterial3: true,
+    brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: background,
     fontFamily: 'Segoe UI',
     visualDensity: VisualDensity.standard,
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       headlineLarge: TextStyle(
         fontSize: 34,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.2,
-        color: AppColors.ink,
+        color: onSurface,
       ),
       headlineMedium: TextStyle(
         fontSize: 26,
         fontWeight: FontWeight.w700,
         letterSpacing: -.6,
-        color: AppColors.ink,
+        color: onSurface,
       ),
       titleLarge: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: onSurface,
       ),
       titleMedium: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        color: AppColors.ink,
+        color: onSurface,
       ),
-      bodyMedium: TextStyle(fontSize: 14, color: AppColors.ink, height: 1.45),
+      bodyMedium: TextStyle(fontSize: 14, color: onSurface, height: 1.45),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: surface,
+      foregroundColor: onSurface,
+      surfaceTintColor: Colors.transparent,
     ),
     cardTheme: CardThemeData(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: border),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: fill,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: BorderSide(color: border),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
     ),
@@ -74,9 +87,8 @@ ThemeData buildTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     ),
-    dividerTheme: const DividerThemeData(
-      color: Color(0xFFE2E8F0),
-      thickness: 1,
-    ),
+    dividerTheme: DividerThemeData(color: border, thickness: 1),
+    dialogTheme: DialogThemeData(backgroundColor: surface),
+    popupMenuTheme: PopupMenuThemeData(color: surface),
   );
 }

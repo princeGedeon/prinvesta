@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../controllers/app_preferences_controller.dart';
 import '../controllers/finance_controller.dart';
 import '../controllers/reminder_controller.dart';
 import '../controllers/session_controller.dart';
+import '../models/app_preferences.dart';
 import '../models/finance_data.dart';
 import 'app_router.dart';
 import 'app_theme.dart';
@@ -18,9 +20,11 @@ class PrinvestaApp extends ConsumerStatefulWidget {
 
 class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
     with WidgetsBindingObserver {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   DateTime _lastInteraction = DateTime.now();
   Timer? _timer;
   Future<void> _notifications = Future.value();
+  Future<void> _planningSync = Future.value();
   int _revision = 0;
   @override
   void initState() {
@@ -58,9 +62,38 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
       } else {
         ref.invalidate(remindersProvider);
         final data = ref.read(financeControllerProvider).value;
-        if (data != null) _synchronize(data);
+        if (data != null) {
+          _synchronize(data);
+          _autoPostPlanning();
+        }
       }
     }
+  }
+
+  void _autoPostPlanning() {
+    _planningSync = _planningSync.then((_) async {
+      if (!mounted) return;
+      final data = ref.read(financeControllerProvider).value;
+      if (data == null) return;
+      try {
+        final posted = await ref
+            .read(financeControllerProvider.notifier)
+            .syncPlannedOperations();
+        if (mounted && posted > 0) {
+          _messengerKey.currentState?.showSnackBar(
+            SnackBar(
+              content: Text(
+                posted == 1
+                    ? '1 échéance automatique a été comptabilisée.'
+                    : '$posted échéances automatiques ont été comptabilisées.',
+              ),
+            ),
+          );
+        }
+      } catch (_) {
+        // Une erreur de synchronisation ne doit pas bloquer l'ouverture.
+      }
+    });
   }
 
   void _synchronize(FinanceData data) {
@@ -90,7 +123,10 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
   Widget build(BuildContext context) {
     ref.listen(financeControllerProvider, (_, next) {
       final data = next.value;
-      if (data != null) _synchronize(data);
+      if (data != null) {
+        _synchronize(data);
+        _autoPostPlanning();
+      }
     });
     ref.listen(sessionControllerProvider, (previous, next) {
       if (previous?.value?.activeProfile?.id != next.value?.activeProfile?.id) {
@@ -98,6 +134,8 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
         ref.read(selectedMonthProvider.notifier).select(DateTime.now());
       }
     });
+    final preferences =
+        ref.watch(appPreferencesProvider).value ?? const AppPreferences();
     return Listener(
       onPointerDown: (_) => _lastInteraction = DateTime.now(),
       onPointerSignal: (_) => _lastInteraction = DateTime.now(),
@@ -109,7 +147,10 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
         child: MaterialApp.router(
           title: 'Prinvesta',
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: _messengerKey,
           theme: buildTheme(),
+          darkTheme: buildTheme(brightness: Brightness.dark),
+          themeMode: preferences.themeMode,
           routerConfig: ref.watch(routerProvider),
         ),
       ),

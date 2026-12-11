@@ -281,4 +281,87 @@ void main() {
       throwsFormatException,
     );
   });
+  test('les échéances automatiques sont rattrapées sans doublon', () {
+    var data = fixture();
+    final categoryId = category(data, OperationType.expense);
+    final automatic = PlannedOperationModel(
+      id: 'rent',
+      categoryId: categoryId,
+      accountId: 'bank',
+      amount: 50000,
+      date: DateTime(2026, 1, 5),
+      recurrence: PlanRecurrence.monthly,
+      actionMode: PlanActionMode.automatic,
+    );
+    final manual = automatic.copyWith(
+      id: 'manual',
+      actionMode: PlanActionMode.manual,
+    );
+    final notify = automatic.copyWith(
+      id: 'notify',
+      actionMode: PlanActionMode.notification,
+    );
+    data = data.copyWith(plannedOperations: [automatic, manual, notify]);
+    final first = service.autoPostDuePlans(data, DateTime(2026, 2, 10));
+    expect(first.posted, 2);
+    expect(first.changed, isTrue);
+    expect(
+      first.data.transactions.map((t) => t.id),
+      containsAll(['plan-rent-2026-01', 'plan-rent-2026-02']),
+    );
+    expect(
+      first.data.plannedOperations
+          .firstWhere((p) => p.id == 'rent')
+          .confirmedKeys,
+      {'2026-01', '2026-02'},
+    );
+    expect(
+      first.data.plannedOperations
+          .firstWhere((p) => p.id == 'manual')
+          .confirmedKeys,
+      isEmpty,
+    );
+    expect(
+      first.data.plannedOperations
+          .firstWhere((p) => p.id == 'notify')
+          .confirmedKeys,
+      isEmpty,
+    );
+
+    final second = service.autoPostDuePlans(first.data, DateTime(2026, 2, 10));
+    expect(second.posted, 0);
+    expect(second.changed, isFalse);
+    expect(second.data.transactions.length, first.data.transactions.length);
+  });
+  test('une opération déjà écrite est marquée sans être dupliquée', () {
+    var data = fixture();
+    final plan = PlannedOperationModel(
+      id: 'once',
+      categoryId: category(data, OperationType.expense),
+      accountId: 'bank',
+      amount: 10000,
+      date: DateTime(2026, 1, 5),
+      actionMode: PlanActionMode.automatic,
+    );
+    data = data.copyWith(
+      plannedOperations: [plan],
+      transactions: [
+        TransactionModel(
+          id: 'plan-once-2026-01-05',
+          date: DateTime(2026, 1, 5),
+          categoryId: plan.categoryId,
+          accountId: plan.accountId,
+          amount: 10000,
+          plannedOperationId: plan.id,
+          plannedOccurrenceKey: '2026-01-05',
+        ),
+      ],
+    );
+    final result = service.autoPostDuePlans(data, DateTime(2026, 1, 20));
+    expect(result.posted, 0);
+    expect(result.changed, isTrue);
+    expect(result.data.transactions.length, 1);
+    expect(result.data.plannedOperations.single.active, isFalse);
+    expect(result.data.plannedOperations.single.confirmedKeys, {'2026-01-05'});
+  });
 }

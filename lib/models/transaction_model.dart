@@ -7,6 +7,8 @@ class TransactionModel {
     required this.amount,
     this.destinationAccountId,
     this.commitmentId,
+    this.plannedOperationId,
+    this.plannedOccurrenceKey,
     this.party = '',
     this.payment = 'Espèces',
     this.familyHelp = '',
@@ -20,7 +22,10 @@ class TransactionModel {
 
   /// Positif, sauf un retrait d'épargne représenté par un montant négatif.
   final int amount;
-  final String? destinationAccountId, commitmentId;
+  final String? destinationAccountId,
+      commitmentId,
+      plannedOperationId,
+      plannedOccurrenceKey;
   final String party, payment, familyHelp, note;
   final bool? essentialOverride, fixedOverride, titheEligibleOverride;
   Map<String, dynamic> toJson() => {
@@ -31,6 +36,8 @@ class TransactionModel {
     'amount': amount,
     'destinationAccountId': destinationAccountId,
     'commitmentId': commitmentId,
+    'plannedOperationId': plannedOperationId,
+    'plannedOccurrenceKey': plannedOccurrenceKey,
     'party': party,
     'payment': payment,
     'familyHelp': familyHelp,
@@ -47,6 +54,8 @@ class TransactionModel {
     amount: j['amount'],
     destinationAccountId: j['destinationAccountId'],
     commitmentId: j['commitmentId'],
+    plannedOperationId: j['plannedOperationId'],
+    plannedOccurrenceKey: j['plannedOccurrenceKey'],
     party: j['party'] ?? '',
     payment: j['payment'] ?? '',
     familyHelp: j['familyHelp'] ?? '',
