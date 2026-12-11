@@ -45,12 +45,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure unzip is available
+        shell: pwsh
+        run: |
+          $gitUnzip = Join-Path $env:ProgramFiles 'Git\usr\bin\unzip.exe'
+          if (Test-Path $gitUnzip) {
+            Split-Path $gitUnzip | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          } else {
+            choco install unzip --no-progress -y
+          }
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
           channel: stable
-          # Le cache du SDK peut restaurer une archive incomplète sur Windows
-          # (exit 127 au démarrage de Flutter). On télécharge donc le SDK.
+          # L'image Windows récente n'expose pas toujours unzip ; l'étape
+          # précédente l'ajoute au PATH avant le téléchargement du SDK.
           cache: false
 
       - name: Resolve locked dependencies

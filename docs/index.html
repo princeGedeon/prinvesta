@@ -1,439 +1,731 @@
 <!doctype html>
-<html lang="fr" class="scroll-smooth">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Prinvesta — vos finances, en confiance</title>
+    <title>Prinvesta — votre argent, sans le bruit</title>
     <meta
       name="description"
-      content="Prinvesta, l’application de finances personnelles privée de Prince Gedeon GUEDJE. Budgets, comptes multi-devises, planification et synchronisation."
+      content="Prinvesta, les finances personnelles privées de Prince Gedeon GUEDJE. Budgets, comptes multi-devises, planification et rappels, sans cloud obligatoire."
     />
+    <meta name="theme-color" content="#f1eee6" id="theme-color" />
     <link rel="icon" type="image/svg+xml" href="./assets/prinvesta-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              ink: '#0b1220',
-              panel: '#111b2b',
-              brand: '#3159ce',
-              mint: '#24745e',
-              sand: '#f4c76b',
+              bg: 'var(--bg)',
+              surface: 'var(--surface)',
+              ink: 'var(--ink)',
+              muted: 'var(--muted)',
+              line: 'var(--line)',
+              accent: 'var(--accent)',
+              gold: 'var(--gold)',
+              kola: 'var(--kola)',
             },
             fontFamily: {
-              sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
-            },
-            boxShadow: {
-              glow: '0 30px 90px -35px rgba(49, 89, 206, 0.65)',
+              display: ['"Bricolage Grotesque"', 'sans-serif'],
+              sans: ['"IBM Plex Sans"', 'sans-serif'],
             },
           },
         },
       };
     </script>
+    <script>
+      (function () {
+        const saved = localStorage.getItem('prinvesta-theme') || 'system';
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme =
+          saved === 'system' ? (systemDark ? 'dark' : 'light') : saved;
+        document.documentElement.dataset.themeChoice = saved;
+      })();
+    </script>
     <style>
+      :root {
+        --bg: #f1eee6;
+        --surface: #fbf8f0;
+        --ink: #171512;
+        --muted: #665f52;
+        --line: #d6cdbb;
+        --accent: #144d3e;
+        --gold: #b7822f;
+        --kola: #933b2d;
+        --indigo: #1d3557;
+        --shadow: #d7cbb3;
+        --inverse: #f1eee6;
+        --inverse-muted: #c9c0af;
+      }
+
+      html[data-theme='dark'] {
+        --bg: #11140f;
+        --surface: #181c16;
+        --ink: #f1ecdf;
+        --muted: #aaa392;
+        --line: #353a2f;
+        --accent: #82c8a9;
+        --gold: #e0b05c;
+        --kola: #df8a70;
+        --indigo: #9ab6df;
+        --shadow: #2a2f25;
+        --inverse: #f1ecdf;
+        --inverse-muted: #aaa392;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
-        background:
-          radial-gradient(900px 500px at 8% -10%, rgba(49, 89, 206, 0.35), transparent 60%),
-          radial-gradient(700px 420px at 95% 4%, rgba(36, 116, 94, 0.24), transparent 60%),
-          #0b1220;
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: 'IBM Plex Sans', sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
-      .glass {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(18px);
-      }
-      .grain::after {
+
+      body::before {
         content: '';
         position: fixed;
         inset: 0;
+        z-index: -1;
         pointer-events: none;
-        opacity: 0.035;
-        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        opacity: 0.45;
+        background-image: repeating-linear-gradient(
+          90deg,
+          transparent 0 79px,
+          var(--line) 79px 80px
+        );
+        mask-image: linear-gradient(to bottom, black, transparent 85%);
       }
-      .reveal {
-        animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+      ::selection {
+        background: var(--gold);
+        color: #171512;
       }
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(16px);
+
+      .font-display {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-variation-settings: 'wdth' 88;
+      }
+
+      .kente {
+        height: 8px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--indigo) 0 12px,
+          var(--gold) 12px 24px,
+          var(--accent) 24px 36px,
+          var(--kola) 36px 48px
+        );
+      }
+
+      .kente-thin {
+        height: 4px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 14px,
+          var(--accent) 14px 28px,
+          var(--kola) 28px 42px
+        );
+      }
+
+      .ledger {
+        background: var(--surface);
+        border: 2px solid var(--ink);
+        box-shadow: 10px 10px 0 var(--gold);
+      }
+
+      html[data-theme='dark'] .ledger {
+        box-shadow: 10px 10px 0 var(--accent);
+      }
+
+      .theme-switch {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      .theme-switch button {
+        display: grid;
+        width: 34px;
+        height: 32px;
+        place-items: center;
+        color: var(--muted);
+        transition:
+          background-color 160ms ease,
+          color 160ms ease;
+      }
+
+      .theme-switch button + button {
+        border-left: 1px solid var(--line);
+      }
+
+      .theme-switch button:hover,
+      .theme-switch button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .theme-switch svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .download-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.4rem 1.5rem;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding: 1.05rem 0.85rem;
+        transition:
+          background-color 160ms ease,
+          padding-left 160ms ease;
+      }
+
+      .download-row:hover {
+        background: var(--surface);
+        padding-left: 1.25rem;
+      }
+
+      .download-row .file-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .download-row.is-recommended {
+        background: color-mix(in srgb, var(--gold) 16%, transparent);
+      }
+
+      .download-row.is-recommended .device-note {
+        display: inline-flex;
+      }
+
+      .download-row .device-note {
+        display: none;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.66rem;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 719px) {
+        .download-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .download-row > :nth-child(2) {
+          grid-column: 1;
+          grid-row: 2;
+        }
+
+        .download-row .arrow {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+          align-self: center;
         }
       }
+
+      @media (min-width: 720px) {
+        .download-row {
+          grid-template-columns: 11rem minmax(0, 1fr) 5.5rem 1.5rem;
+        }
+      }
+
+      .arrow {
+        transition: transform 180ms ease;
+      }
+
+      .download-row:hover .arrow {
+        transform: translate(3px, -3px);
+      }
+
+      .rule-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border-bottom: 1px solid currentColor;
+        padding-bottom: 0.1rem;
+        transition: color 160ms ease;
+      }
+
+      .rule-link:hover {
+        color: var(--accent);
+      }
+
+      .button-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 0.95rem 1.2rem;
+        font-weight: 600;
+        transition:
+          background-color 160ms ease,
+          transform 160ms ease;
+      }
+
+      .button-primary:hover {
+        background: var(--accent);
+        transform: translateY(-2px);
+      }
+
+      .button-quiet {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.95rem 0.2rem;
+        color: var(--muted);
+        font-weight: 500;
+        border-bottom: 1px solid var(--line);
+        transition:
+          color 160ms ease,
+          border-color 160ms ease;
+      }
+
+      .button-quiet:hover {
+        color: var(--ink);
+        border-color: var(--ink);
+      }
+
+      .focus-ring:focus-visible,
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 3px;
+      }
+
+      .display-tight {
+        letter-spacing: -0.055em;
+        line-height: 0.94;
+      }
+
+      .step-number {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-variation-settings: 'wdth' 88;
+        font-size: 2.4rem;
+        line-height: 1;
+        color: var(--gold);
+      }
+
+      .inverse-panel {
+        background: #171512;
+        color: #f1eee6;
+      }
+
+      html[data-theme='dark'] .inverse-panel {
+        background: #080a07;
+        color: #f1eee6;
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .reveal {
-          animation: none;
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
         }
       }
     </style>
   </head>
-  <body class="grain min-h-screen font-sans text-slate-100 antialiased">
-    <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/70 backdrop-blur-xl">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-        <a href="#top" class="flex items-center gap-3">
-          <img src="./assets/prinvesta-mark.svg" alt="" class="h-9 w-9 rounded-xl" />
-          <span class="text-lg font-semibold tracking-tight">Prinvesta</span>
+  <body>
+    <header
+      class="sticky top-0 z-40 border-b backdrop-blur-md"
+      style="border-color: var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent)"
+    >
+      <div class="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-4 px-5 lg:px-8">
+        <a href="#top" class="flex items-center gap-3 focus-ring">
+          <img src="./assets/prinvesta-mark.svg" alt="" class="h-9 w-9" />
+          <span class="font-display text-xl font-semibold tracking-tight">Prinvesta</span>
         </a>
-        <nav class="hidden items-center gap-7 text-sm text-slate-300 md:flex">
-          <a class="transition hover:text-white" href="#telecharger">Télécharger</a>
-          <a class="transition hover:text-white" href="#fonctionnalites">Fonctionnalités</a>
-          <a class="transition hover:text-white" href="#installation">Installation</a>
-          <a class="transition hover:text-white" href="#securite">Sécurité</a>
+
+        <nav class="hidden items-center gap-8 text-sm md:flex" style="color: var(--muted)">
+          <a class="transition-colors hover:text-ink" href="#telecharger">Télécharger</a>
+          <a class="transition-colors hover:text-ink" href="#fonctionnalites">Nouveautés</a>
+          <a class="transition-colors hover:text-ink" href="#installation">Installation</a>
+          <a class="transition-colors hover:text-ink" href="#securite">Confidentialité</a>
         </nav>
-        <a
-          id="release-link-top"
-          href="https://github.com/princeGedeon/prinvesta/releases/latest"
-          class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white transition hover:border-white/30 hover:bg-white/10"
-        >
-          Dernière version
-        </a>
+
+        <div class="flex items-center gap-3">
+          <div class="theme-switch" role="group" aria-label="Choisir le thème">
+            <button type="button" data-theme-choice="system" title="Thème système" aria-label="Thème système" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="13" rx="1" />
+                <path d="M8 21h8M12 17v4" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button type="button" data-theme-choice="light" title="Thème clair" aria-label="Thème clair" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button type="button" data-theme-choice="dark" title="Thème sombre" aria-label="Thème sombre" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M20 15.3A8.5 8.5 0 0 1 8.7 4 8.5 8.5 0 1 0 20 15.3Z" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <a href="#telecharger" class="button-primary hidden !px-4 !py-2 text-sm sm:inline-flex">
+            Télécharger
+          </a>
+        </div>
       </div>
     </header>
 
     <main id="top">
-      <section class="relative mx-auto max-w-7xl px-5 pb-20 pt-16 lg:px-8 lg:pb-28 lg:pt-24">
-        <div class="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
-          <div class="reveal">
-            <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs font-medium text-emerald-200">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
-              Version <span id="release-version">0.2.0</span> · Windows, macOS, Linux, Android
-            </div>
-            <h1 class="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-white sm:text-6xl">
-              Vos finances,<br />
-              <span class="bg-gradient-to-r from-sky-300 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
-                en confiance.
-              </span>
-            </h1>
-            <p class="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
-              Prinvesta réunit vos budgets, vos comptes en FCFA, euros et dollars,
-              vos engagements et votre planification dans un espace privé, chiffré
-              et disponible sur tous vos appareils.
+      <section class="mx-auto max-w-[1200px] px-5 pb-16 pt-12 lg:px-8 lg:pb-24 lg:pt-20">
+        <div class="grid items-end gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20">
+          <div>
+            <p class="text-sm" style="color: var(--muted)">
+              Finances personnelles privées · Prince Gedeon GUEDJE
             </p>
-            <div class="mt-9 flex flex-wrap gap-3">
-              <a
-                id="release-link-hero"
-                href="https://github.com/princeGedeon/prinvesta/releases/latest"
-                class="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:-translate-y-0.5 hover:bg-indigo-500"
-              >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+            <h1 class="font-display display-tight mt-5 max-w-[13ch] text-[clamp(3rem,7.5vw,6.4rem)] font-semibold">
+              Votre argent a une histoire. Reprenez le fil.
+            </h1>
+            <div class="kente-thin mt-8 max-w-[18rem]"></div>
+            <p class="mt-6 max-w-[54ch] text-base leading-7 sm:text-lg" style="color: var(--muted)">
+              Prinvesta range vos comptes, vos engagements et vos projets dans un espace
+              privé. Sans cloud obligatoire, sans bruit, sans double comptage.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <a href="#telecharger" class="button-primary">
                 Télécharger Prinvesta
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 4v12m0 0 4-4m-4 4-4-4M5 20h14" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </a>
-              <a
-                href="#fonctionnalites"
-                class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10"
-              >
-                Découvrir les nouveautés
+              <a id="release-link-hero" class="button-quiet" href="https://github.com/princeGedeon/prinvesta/releases/latest">
+                Voir la dernière release
               </a>
             </div>
-            <div class="mt-10 grid max-w-lg grid-cols-3 gap-4 text-xs text-slate-400 sm:text-sm">
-              <div class="rounded-xl border border-white/10 bg-white/[0.035] p-3">
-                <p class="text-lg font-semibold text-white">100 %</p>
-                <p>Données locales</p>
-              </div>
-              <div class="rounded-xl border border-white/10 bg-white/[0.035] p-3">
-                <p class="text-lg font-semibold text-white">3</p>
-                <p>Devises</p>
-              </div>
-              <div class="rounded-xl border border-white/10 bg-white/[0.035] p-3">
-                <p class="text-lg font-semibold text-white">0</p>
-                <p>Doublon auto</p>
-              </div>
-            </div>
+            <p class="mt-8 text-sm" style="color: var(--muted)">
+              Windows / macOS / Linux / Android
+            </p>
           </div>
 
-          <div class="reveal relative lg:pl-6">
-            <div class="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand/30 via-indigo-500/10 to-emerald-400/20 blur-3xl"></div>
-            <div class="glass relative rounded-[2rem] p-3 shadow-2xl">
-              <div class="rounded-[1.6rem] bg-[#0d1626] p-5 ring-1 ring-white/10">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-rose-400/80"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-amber-300/80"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-300/80"></span>
-                  </div>
-                  <span class="rounded-full bg-white/5 px-3 py-1 text-[10px] text-slate-400">Accueil</span>
+          <div class="lg:pb-3">
+            <div class="ledger">
+              <div class="kente"></div>
+              <div class="p-5 sm:p-7">
+                <div class="flex items-baseline justify-between border-b pb-3 text-xs" style="border-color: var(--line); color: var(--muted)">
+                  <span>Relevé du mois</span>
+                  <span>FCFA</span>
                 </div>
-                <p class="mt-7 text-xs text-slate-400">Disponible pour les dépenses libres</p>
-                <p class="mt-1 text-4xl font-semibold tracking-tight text-white">1 245 000 FCFA</p>
-                <div class="mt-5 grid grid-cols-2 gap-3">
-                  <div class="rounded-xl bg-white/[0.05] p-3">
-                    <p class="text-[10px] text-slate-400">Revenus</p>
-                    <p class="mt-1 text-sm font-semibold text-emerald-300">2 800 000</p>
+                <p class="mt-5 text-xs" style="color: var(--muted)">Disponible pour les dépenses libres</p>
+                <p class="font-display mt-1 text-[clamp(2.25rem,5vw,3.7rem)] font-semibold tracking-[-0.04em]">
+                  1 245 000
+                </p>
+                <div class="mt-6 grid grid-cols-2 border-y" style="border-color: var(--line)">
+                  <div class="border-r py-3 pr-4" style="border-color: var(--line)">
+                    <p class="text-[11px]" style="color: var(--muted)">Revenus</p>
+                    <p class="mt-1 text-sm font-semibold" style="color: var(--accent)">2 800 000</p>
                   </div>
-                  <div class="rounded-xl bg-white/[0.05] p-3">
-                    <p class="text-[10px] text-slate-400">Dépenses</p>
-                    <p class="mt-1 text-sm font-semibold text-rose-200">1 555 000</p>
+                  <div class="py-3 pl-4">
+                    <p class="text-[11px]" style="color: var(--muted)">Dépenses</p>
+                    <p class="mt-1 text-sm font-semibold" style="color: var(--kola)">1 555 000</p>
                   </div>
                 </div>
-                <div class="mt-5 rounded-2xl border border-indigo-300/20 bg-indigo-400/10 p-4">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-indigo-100">Planification</span>
-                    <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white">Automatique</span>
+                <div class="mt-5 border-l-4 pl-4" style="border-color: var(--accent)">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <p class="text-sm font-semibold">Loyer · 5 du mois</p>
+                    <p class="text-[10px] uppercase tracking-wider" style="color: var(--accent)">Automatique</p>
                   </div>
-                  <p class="mt-2 text-xs leading-5 text-indigo-100/70">
-                    Le loyer du 5 est comptabilisé à l’ouverture. Aucun doublon possible.
+                  <p class="mt-1 text-xs leading-5" style="color: var(--muted)">
+                    Comptabilisé à l’ouverture. L’identifiant d’échéance empêche tout doublon.
                   </p>
                 </div>
-                <div class="mt-4 flex items-center justify-between rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-400">
+                <div class="mt-5 flex items-center justify-between border-t pt-4 text-xs" style="border-color: var(--line); color: var(--muted)">
                   <span>Thème système</span>
-                  <span class="flex gap-1">
-                    <span class="h-4 w-4 rounded-full bg-slate-200"></span>
-                    <span class="h-4 w-4 rounded-full bg-slate-700"></span>
+                  <span class="flex gap-1.5">
+                    <span class="h-4 w-4 border" style="border-color: var(--line); background: var(--bg)"></span>
+                    <span class="h-4 w-4 border" style="border-color: var(--line); background: var(--ink)"></span>
                   </span>
                 </div>
               </div>
+              <div class="kente-thin"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="telecharger" class="mx-auto max-w-7xl px-5 pb-20 lg:px-8">
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Téléchargements</p>
-            <h2 class="mt-2 text-3xl font-semibold tracking-tight text-white">Choisissez votre plateforme</h2>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-              Les boutons se mettent à jour automatiquement avec la dernière release GitHub.
-              Les paquets Windows et macOS de test sont signés localement ; le Store et une
-              signature Developer ID sont détaillés dans le README.
-            </p>
-          </div>
-          <a
-            id="release-notes-link"
-            href="https://github.com/princeGedeon/prinvesta/releases/latest"
-            class="text-sm font-medium text-sky-300 transition hover:text-sky-200"
-          >
-            Notes de version →
-          </a>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <a data-download="windows" href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
-            <div class="flex items-start justify-between">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-sky-400/10 text-sky-300">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4v7.2H3V5.5Zm9-1.8L21 2v9.2h-9V3.7ZM3 12.8h7.5V20L3 18.5v-5.7Zm9 0h9V22l-9-1.5v-7.7Z"/></svg>
-              </span>
-              <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.exe</span>
-            </div>
-            <h3 class="mt-5 text-lg font-semibold text-white">Windows</h3>
-            <p class="mt-1 text-sm text-slate-400">Installateur Inno Setup pour Windows 10/11 x64.</p>
-            <p data-size="windows" class="mt-3 text-xs text-slate-500">Voir la dernière release</p>
-          </a>
-
-          <a data-download="msix" href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
-            <div class="flex items-start justify-between">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-indigo-400/10 text-indigo-300">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
-              </span>
-              <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.msix</span>
-            </div>
-            <h3 class="mt-5 text-lg font-semibold text-white">Windows MSIX</h3>
-            <p class="mt-1 text-sm text-slate-400">Paquet MSIX pour installation locale ou Microsoft Store.</p>
-            <p data-size="msix" class="mt-3 text-xs text-slate-500">Voir la dernière release</p>
-          </a>
-
-          <a data-download="macos" href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
-            <div class="flex items-start justify-between">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-slate-300/10 text-slate-200">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.8 12.6c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7s1.7.7 2.9.7c1.2 0 2-1.1 2.7-2.2.8-1.3 1.2-2.5 1.2-2.6-.1 0-2.3-.9-2.3-3.6ZM14.7 5.8c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.8 1 .1 2-.6 2.7-1.4Z"/></svg>
-              </span>
-              <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.dmg</span>
-            </div>
-            <h3 class="mt-5 text-lg font-semibold text-white">macOS</h3>
-            <p class="mt-1 text-sm text-slate-400">Image disque macOS x64. Apple Silicon via Rosetta 2.</p>
-            <p data-size="macos" class="mt-3 text-xs text-slate-500">Voir la dernière release</p>
-          </a>
-
-          <a data-download="linux" href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
-            <div class="flex items-start justify-between">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-300/10 text-amber-200">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c-2.2 0-4 2.5-4 5.5 0 2 .5 2.8-.8 5.1C5.7 16.1 4 17.8 4 19c0 1.1 1.7 2 4 2h8c2.3 0 4-.9 4-2 0-1.2-1.7-2.9-3.2-5.4-1.3-2.3-.8-3.1-.8-5.1C16 5.5 14.2 3 12 3Z"/><path d="M10.5 8.5c.5.4 1 .6 1.5.6s1-.2 1.5-.6"/></svg>
-              </span>
-              <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.tar.gz</span>
-            </div>
-            <h3 class="mt-5 text-lg font-semibold text-white">Linux</h3>
-            <p class="mt-1 text-sm text-slate-400">Archive x64 du bundle Flutter. GTK 3 et libsecret requis.</p>
-            <p data-size="linux" class="mt-3 text-xs text-slate-500">Voir la dernière release</p>
-          </a>
-
-          <a data-download="android" href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
-            <div class="flex items-start justify-between">
-              <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 8h10a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2h-1v2h-2v-2h-2v2H9v-2H8a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Zm-3 .5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-3 0v-6A1.5 1.5 0 0 1 4 8.5Zm16 0A1.5 1.5 0 0 1 21.5 10v6a1.5 1.5 0 0 1-3 0v-6A1.5 1.5 0 0 1 20 8.5ZM9.5 4.8 8.3 3.6a.5.5 0 0 1 .7-.7l1.4 1.4A6.5 6.5 0 0 1 12 4c.6 0 1.1.1 1.6.3l1.4-1.4a.5.5 0 0 1 .7.7l-1.2 1.2A4.8 4.8 0 0 1 16 7H8a4.8 4.8 0 0 1 1.5-2.2ZM9.5 5.7a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2Zm5 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2Z"/></svg>
-              </span>
-              <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.apk</span>
-            </div>
-            <h3 class="mt-5 text-lg font-semibold text-white">Android</h3>
-            <p class="mt-1 text-sm text-slate-400">APK de test, installation directe. Pas encore sur le Play Store.</p>
-            <p data-size="android" class="mt-3 text-xs text-slate-500">Voir la dernière release</p>
-          </a>
-
-          <a href="https://github.com/princeGedeon/prinvesta/releases/latest"
-             class="glass group flex flex-col justify-between rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/25">
+      <section id="telecharger" class="border-t" style="border-color: var(--line)">
+        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
+          <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div class="flex items-start justify-between">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-slate-300">
-                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
-                </span>
-                <span class="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-400">.txt</span>
-              </div>
-              <h3 class="mt-5 text-lg font-semibold text-white">Empreintes SHA-256</h3>
-              <p class="mt-1 text-sm text-slate-400">Vérifiez l’intégrité des paquets téléchargés.</p>
+              <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.04em]">
+                Télécharger
+              </h2>
+              <p class="mt-2 max-w-[58ch] text-sm leading-6" style="color: var(--muted)">
+                Les liens suivent automatiquement la dernière release GitHub. Les paquets
+                de test sont signés localement ; le guide détaille Gatekeeper, MSIX et le Store.
+              </p>
             </div>
-            <p class="mt-4 text-xs text-sky-300">Voir les checksums →</p>
-          </a>
-        </div>
-
-        <div class="mt-5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-          <span id="release-status">Recherche de la dernière release…</span>
-          <span class="h-1 w-1 rounded-full bg-slate-600"></span>
-          <span id="release-date"></span>
-        </div>
-      </section>
-
-      <section id="fonctionnalites" class="border-y border-white/10 bg-white/[0.02] py-20">
-        <div class="mx-auto max-w-7xl px-5 lg:px-8">
-          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Nouveautés 0.2.0</p>
-          <h2 class="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Moins de friction. Plus de clarté.
-          </h2>
-          <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">🧭</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Trois navigations</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                Barre du haut, sidebar compacte ou sidebar repliable. Le menu ne garde
-                que l’essentiel : Accueil, Journal, Planification, Comptes et Plus.
-              </p>
-            </article>
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">⚡</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Planification automatique</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                Manuel, automatique ou notification seulement. L’identifiant déterministe
-                empêche tout double comptage, même avec le worker Android.
-              </p>
-            </article>
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">🌙</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Thème système</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                Clair, sombre ou automatique. Une palette centralisée pour un rendu
-                cohérent sur ordinateur et mobile.
-              </p>
-            </article>
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">🔔</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Rappels utiles</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                Heure, préavis, son et vibration réglables. Une cloche dans l’en-tête
-                rassemble les rappels et les échéances à traiter.
-              </p>
-            </article>
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">📱</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Android en arrière-plan</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                WorkManager comptabilise les échéances automatiques même application
-                fermée, avec rattrapage des mois oubliés.
-              </p>
-            </article>
-            <article class="glass rounded-2xl p-6">
-              <span class="text-2xl">🛡️</span>
-              <h3 class="mt-4 text-lg font-semibold text-white">Toujours privé</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-400">
-                Profils locaux, SQLite chiffré, session sécurisée et biométrie.
-                Aucun compte cloud obligatoire.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="installation" class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-        <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Installation</p>
-            <h2 class="mt-2 text-3xl font-semibold tracking-tight text-white">En trois gestes</h2>
-            <p class="mt-4 text-sm leading-7 text-slate-400">
-              Choisissez le paquet de votre plateforme. Windows et macOS demandent une
-              confirmation supplémentaire au premier lancement, car les paquets de test
-              ne sont pas encore notariés par un éditeur public.
-            </p>
-            <a
-              href="https://github.com/princeGedeon/prinvesta/blob/main/README.md"
-              class="mt-6 inline-flex items-center gap-2 text-sm font-medium text-sky-300 transition hover:text-sky-200"
-            >
-              Guide complet dans le README →
+            <a id="release-notes-link" class="rule-link text-sm" href="https://github.com/princeGedeon/prinvesta/releases/latest">
+              Notes de version
             </a>
           </div>
-          <div class="space-y-3">
-            <div class="glass flex gap-4 rounded-2xl p-4">
-              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/20 text-sm font-semibold text-sky-200">1</span>
-              <div>
-                <h3 class="font-medium text-white">Téléchargez</h3>
-                <p class="mt-1 text-sm leading-6 text-slate-400">Le bouton correspondant à votre système récupère le dernier fichier publié sur GitHub.</p>
-              </div>
+
+          <div class="mt-8 border-t" style="border-color: var(--line)">
+            <a data-download="windows" data-row="windows" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">Windows</span>
+              <span class="min-w-0">
+                <span data-file="windows" class="file-name block text-sm">Installateur .exe</span>
+                <span data-size="windows" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">.exe</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <a data-download="msix" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">Windows MSIX</span>
+              <span class="min-w-0">
+                <span data-file="msix" class="file-name block text-sm">Paquet MSIX</span>
+                <span data-size="msix" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">.msix</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <a data-download="macos" data-row="macos" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">macOS</span>
+              <span class="min-w-0">
+                <span data-file="macos" class="file-name block text-sm">Image disque .dmg</span>
+                <span data-size="macos" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">.dmg</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <a data-download="linux" data-row="linux" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">Linux</span>
+              <span class="min-w-0">
+                <span data-file="linux" class="file-name block text-sm">Archive .tar.gz</span>
+                <span data-size="linux" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">x64</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <a data-download="android" data-row="android" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">Android</span>
+              <span class="min-w-0">
+                <span data-file="android" class="file-name block text-sm">APK de test</span>
+                <span data-size="android" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">.apk</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+
+            <a href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
+              <span class="font-display text-lg font-semibold">Intégrité</span>
+              <span class="min-w-0">
+                <span class="block text-sm">Empreintes SHA-256</span>
+                <span class="mt-0.5 block text-xs" style="color: var(--muted)">Vérifier les fichiers téléchargés</span>
+              </span>
+              <span class="hidden text-xs sm:block" style="color: var(--muted)">.txt</span>
+              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" style="color: var(--muted)">
+            <span id="release-status">Recherche de la dernière release…</span>
+            <span id="release-date"></span>
+            <a id="release-link-top" class="rule-link" href="https://github.com/princeGedeon/prinvesta/releases/latest">
+              Ouvrir sur GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="fonctionnalites" class="border-t" style="border-color: var(--line)">
+        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
+          <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <h2 class="font-display text-[clamp(2rem,4vw,3.2rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+                Moins de tableau de bord. Plus de clarté.
+              </h2>
+              <p class="mt-5 max-w-[42ch] text-sm leading-6" style="color: var(--muted)">
+                La version 0.2.0 retire le bruit, garde les gestes essentiels et rend la
+                planification réellement automatique.
+              </p>
+              <div class="kente-thin mt-8 max-w-[12rem]"></div>
             </div>
-            <div class="glass flex gap-4 rounded-2xl p-4">
-              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/20 text-sm font-semibold text-sky-200">2</span>
-              <div>
-                <h3 class="font-medium text-white">Installez</h3>
-                <p class="mt-1 text-sm leading-6 text-slate-400">Windows : lancez le setup ou le MSIX après avoir approuvé le certificat de test. macOS : glissez Prinvesta dans Applications.</p>
-              </div>
-            </div>
-            <div class="glass flex gap-4 rounded-2xl p-4">
-              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/20 text-sm font-semibold text-sky-200">3</span>
-              <div>
-                <h3 class="font-medium text-white">Créez votre espace</h3>
-                <p class="mt-1 text-sm leading-6 text-slate-400">Choisissez un mot de passe, activez la biométrie si vous le souhaitez, puis commencez à planifier.</p>
-              </div>
+
+            <div class="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Trois navigations</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  Barre du haut, sidebar compacte ou sidebar repliable. Cinq entrées :
+                  Accueil, Journal, Planification, Comptes et Plus.
+                </p>
+              </article>
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Simple par défaut</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  Les budgets avancés, imports et engagements restent dans Plus. Vous les
+                  ouvrez quand vous en avez besoin, pas avant.
+                </p>
+              </article>
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Planifier sans doublon</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  Manuel, automatique ou notification seulement. Chaque échéance possède
+                  un identifiant déterministe et ne peut être comptée deux fois.
+                </p>
+              </article>
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Le bon rappel</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  Heure, préavis, son et vibration réglables. La cloche de l’en-tête
+                  rassemble les échéances à traiter.
+                </p>
+              </article>
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Android en arrière-plan</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  WorkManager rattrape les échéances automatiques même application fermée.
+                  Sur Windows et macOS, le rattrapage se fait à l’ouverture.
+                </p>
+              </article>
+              <article class="border-t pt-4" style="border-color: var(--line)">
+                <h3 class="font-display text-xl font-semibold">Vos données restent locales</h3>
+                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
+                  SQLite chiffré, session sécurisée, biométrie et sauvegarde `.prinvesta`.
+                  Aucun compte cloud n’est obligatoire.
+                </p>
+              </article>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="securite" class="mx-auto max-w-7xl px-5 pb-24 lg:px-8">
-        <div class="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-brand/20 via-panel to-emerald-900/20 p-8 sm:p-12">
-          <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl"></div>
-          <div class="relative max-w-3xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-200">Confidentialité</p>
-            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Vos données restent chez vous.</h2>
-            <p class="mt-4 text-sm leading-7 text-slate-300">
-              Prinvesta ne vous demande pas de créer un compte en ligne. Les profils,
-              opérations et planifications sont stockés localement, chiffrés avec une clé
-              dérivée de votre mot de passe. La synchronisation Android en arrière-plan
-              utilise uniquement la session sécurisée que vous avez explicitement
-              enregistrée.
-            </p>
-            <div class="mt-7 flex flex-wrap gap-3 text-xs text-slate-300">
-              <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">SQLite chiffré</span>
-              <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">AES-GCM</span>
-              <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">Biométrie système</span>
-              <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">Aucun cloud obligatoire</span>
+      <section id="installation" class="border-t" style="border-color: var(--line)">
+        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
+          <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+            <div>
+              <h2 class="font-display text-[clamp(2rem,4vw,3.2rem)] font-semibold tracking-[-0.045em]">
+                En trois gestes
+              </h2>
+              <p class="mt-5 max-w-[44ch] text-sm leading-6" style="color: var(--muted)">
+                Choisissez le paquet de votre plateforme. Windows et macOS demandent une
+                confirmation au premier lancement, car les paquets de test ne sont pas
+                encore notariés par un éditeur public.
+              </p>
+              <a class="rule-link mt-6 text-sm" href="INSTALLATION.md">
+                Guide d’installation complet
+              </a>
             </div>
+
+            <ol class="space-y-6">
+              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
+                <span class="step-number">1</span>
+                <div>
+                  <h3 class="font-display text-xl font-semibold">Téléchargez</h3>
+                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
+                    Le bouton de votre système récupère le dernier fichier publié sur GitHub.
+                  </p>
+                </div>
+              </li>
+              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
+                <span class="step-number">2</span>
+                <div>
+                  <h3 class="font-display text-xl font-semibold">Installez</h3>
+                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
+                    Windows : setup ou MSIX après avoir approuvé le certificat de test.
+                    macOS : glissez Prinvesta dans Applications.
+                  </p>
+                </div>
+              </li>
+              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
+                <span class="step-number">3</span>
+                <div>
+                  <h3 class="font-display text-xl font-semibold">Créez votre espace</h3>
+                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
+                    Choisissez un mot de passe, activez la biométrie si vous le souhaitez,
+                    puis commencez à planifier.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="securite" class="mx-auto max-w-[1200px] px-5 pb-20 lg:px-8 lg:pb-24">
+        <div class="inverse-panel border-2" style="border-color: var(--ink)">
+          <div class="kente"></div>
+          <div class="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_0.85fr] lg:gap-16 lg:p-12">
+            <div>
+              <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.045em]">
+                Vos données restent chez vous.
+              </h2>
+              <p class="mt-5 max-w-[56ch] text-sm leading-7" style="color: var(--inverse-muted)">
+                Prinvesta ne vous demande pas de créer un compte en ligne. Les profils,
+                opérations et planifications sont stockés localement, chiffrés avec une clé
+                dérivée de votre mot de passe. La synchronisation Android utilise uniquement
+                la session sécurisée que vous avez explicitement enregistrée.
+              </p>
+            </div>
+            <ul class="space-y-3 text-sm">
+              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
+                <span>Base locale</span><span style="color: var(--inverse-muted)">SQLite chiffré</span>
+              </li>
+              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
+                <span>Chiffrement</span><span style="color: var(--inverse-muted)">AES-GCM</span>
+              </li>
+              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
+                <span>Déverrouillage</span><span style="color: var(--inverse-muted)">Mot de passe / biométrie</span>
+              </li>
+              <li class="flex justify-between gap-4">
+                <span>Cloud obligatoire</span><span style="color: var(--accent)">Aucun</span>
+              </li>
+            </ul>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="border-t border-white/10 py-10">
-      <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+    <footer class="border-t" style="border-color: var(--line)">
+      <div class="mx-auto flex max-w-[1200px] flex-col gap-5 px-5 py-8 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-8">
         <div class="flex items-center gap-3">
-          <img src="./assets/prinvesta-mark.svg" alt="" class="h-7 w-7 rounded-lg" />
-          <p>Prinvesta par <span class="text-slate-300">Prince Gedeon GUEDJE</span></p>
+          <img src="./assets/prinvesta-mark.svg" alt="" class="h-7 w-7" />
+          <p>Prinvesta par <span class="font-medium">Prince Gedeon GUEDJE</span></p>
         </div>
-        <div class="flex flex-wrap gap-5">
-          <a class="transition hover:text-slate-300" href="https://github.com/princeGedeon/prinvesta">GitHub</a>
-          <a class="transition hover:text-slate-300" href="https://github.com/princeGedeon/prinvesta/releases">Releases</a>
-          <a class="transition hover:text-slate-300" href="https://github.com/princeGedeon/prinvesta/blob/main/README.md">Documentation</a>
+        <div class="flex flex-wrap gap-5" style="color: var(--muted)">
+          <a class="transition-colors hover:text-ink" href="https://github.com/princeGedeon/prinvesta">GitHub</a>
+          <a class="transition-colors hover:text-ink" href="https://github.com/princeGedeon/prinvesta/releases">Releases</a>
+          <a class="transition-colors hover:text-ink" href="INSTALLATION.md">Installation</a>
         </div>
       </div>
     </footer>
@@ -448,13 +740,6 @@
         linux: (name) => /^Prinvesta-.*linux.*\.tar\.gz$/i.test(name),
         android: (name) => /^Prinvesta-.*\.apk$/i.test(name),
       };
-      const sizeLabels = {
-        windows: 'Télécharger l’installateur',
-        msix: 'Télécharger le MSIX',
-        macos: 'Télécharger le DMG',
-        linux: 'Télécharger l’archive',
-        android: 'Télécharger l’APK',
-      };
 
       function formatBytes(bytes) {
         if (!bytes) return '';
@@ -468,6 +753,27 @@
         return `${value.toFixed(value >= 10 || index === 0 ? 0 : 1)} ${units[index]}`;
       }
 
+      function detectPlatform() {
+        const ua = navigator.userAgent.toLowerCase();
+        if (ua.includes('android')) return 'android';
+        if (ua.includes('win')) return 'windows';
+        if (ua.includes('mac')) return 'macos';
+        if (ua.includes('linux')) return 'linux';
+        return null;
+      }
+
+      function markCurrentPlatform() {
+        const platform = detectPlatform();
+        if (!platform) return;
+        const row = document.querySelector(`[data-row="${platform}"]`);
+        if (!row) return;
+        row.classList.add('is-recommended');
+        const note = document.createElement('span');
+        note.className = 'device-note';
+        note.textContent = 'Cet appareil';
+        row.querySelector('.file-name')?.after(note);
+      }
+
       async function loadLatestRelease() {
         const status = document.getElementById('release-status');
         const date = document.getElementById('release-date');
@@ -477,30 +783,37 @@
           });
           if (!response.ok) throw new Error(`GitHub API ${response.status}`);
           const release = await response.json();
-          document.getElementById('release-version').textContent = release.tag_name.replace(/^v/, '');
+          const version = release.tag_name.replace(/^v/, '');
+
           document.getElementById('release-link-top').href = release.html_url;
           document.getElementById('release-link-hero').href = release.html_url;
           document.getElementById('release-notes-link').href = release.html_url;
           status.textContent = `Dernière release : ${release.tag_name}`;
           date.textContent = release.published_at
-            ? `Publiée le ${new Date(release.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+            ? `Publiée le ${new Date(release.published_at).toLocaleDateString('fr-FR', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}`
             : '';
 
           for (const [platform, matcher] of Object.entries(platformMatchers)) {
             const asset = release.assets.find((item) => matcher(item.name));
             const link = document.querySelector(`[data-download="${platform}"]`);
+            const file = document.querySelector(`[data-file="${platform}"]`);
             const size = document.querySelector(`[data-size="${platform}"]`);
             if (!link) continue;
             if (asset) {
               link.href = asset.browser_download_url;
-              if (size) size.textContent = `${sizeLabels[platform]} · ${formatBytes(asset.size)}`;
+              if (file) file.textContent = asset.name;
+              if (size) size.textContent = `Télécharger · ${formatBytes(asset.size)}`;
             } else {
               link.href = release.html_url;
               if (size) size.textContent = 'Voir les fichiers de la release';
             }
           }
         } catch (error) {
-          status.textContent = 'Impossible de charger l’API GitHub. Les boutons ouvrent la page des releases.';
+          status.textContent = 'La dernière release n’a pas pu être chargée. Les liens ouvrent GitHub.';
           date.textContent = '';
           document.querySelectorAll('[data-download]').forEach((link) => {
             link.href = fallback;
@@ -508,6 +821,30 @@
         }
       }
 
+      const root = document.documentElement;
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+      const themeButtons = document.querySelectorAll('[data-theme-choice]');
+
+      function applyTheme(choice) {
+        const resolved = choice === 'system' ? (systemTheme.matches ? 'dark' : 'light') : choice;
+        root.dataset.theme = resolved;
+        root.dataset.themeChoice = choice;
+        localStorage.setItem('prinvesta-theme', choice);
+        themeButtons.forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice));
+        });
+        const meta = document.getElementById('theme-color');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#11140f' : '#f1eee6');
+      }
+
+      themeButtons.forEach((button) => {
+        button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
+      });
+      systemTheme.addEventListener('change', () => {
+        if (root.dataset.themeChoice === 'system') applyTheme('system');
+      });
+      applyTheme(root.dataset.themeChoice || 'system');
+      markCurrentPlatform();
       loadLatestRelease();
     </script>
   </body>
