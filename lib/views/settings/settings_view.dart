@@ -14,6 +14,7 @@ import '../../models/app_preferences.dart';
 import '../../models/finance_data.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
+import 'appearance_dialog.dart';
 
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
@@ -39,21 +40,19 @@ class SettingsView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Thème : ${switch (preferences.themeMode) {
+                  'Mode : ${switch (preferences.themeMode) {
                     ThemeMode.system => 'Système',
                     ThemeMode.light => 'Clair',
                     ThemeMode.dark => 'Sombre',
-                  }} · Navigation : ${preferences.navigationLayout.label}',
+                  }} · Palette : ${preferences.themePreset.label}',
                 ),
                 Text(
-                  preferences.simpleMode
-                      ? 'Mode simple : les outils avancés restent dans Plus.'
-                      : 'Mode avancé : tous les outils sont visibles.',
+                  'Navigation : ${preferences.navigationLayout.label} · ${preferences.simpleMode ? 'Mode simple' : 'Mode avancé'}',
                 ),
                 const SizedBox(height: 14),
                 OutlinedButton(
-                  onPressed: () => _appearance(context, ref, preferences),
-                  child: const Text('Modifier l’apparence'),
+                  onPressed: () => showAppearanceDialog(context),
+                  child: const Text('Personnaliser l’apparence'),
                 ),
               ],
             ),
@@ -423,53 +422,6 @@ class SettingsView extends ConsumerWidget {
       },
     );
   }
-
-  Future<void> _appearance(
-    BuildContext context,
-    WidgetRef ref,
-    AppPreferences preferences,
-  ) => showRecordEditor(
-    context,
-    title: 'Apparence et navigation',
-    description: 'Choisissez le thème et la disposition du menu. Le mode simple garde les outils avancés dans Plus.',
-    fields: [
-      EditorField(
-        'themeMode',
-        'Thème',
-        kind: FieldKind.choice,
-        initial: preferences.themeMode.name,
-        choices: const {
-          'system': 'Système',
-          'light': 'Clair',
-          'dark': 'Sombre',
-        },
-      ),
-      EditorField(
-        'navigationLayout',
-        'Disposition sur ordinateur',
-        kind: FieldKind.choice,
-        initial: preferences.navigationLayout.name,
-        choices: {
-          for (final layout in NavigationLayout.values)
-            layout.name: layout.label,
-        },
-      ),
-      EditorField(
-        'simpleMode',
-        'Mode simple',
-        kind: FieldKind.toggle,
-        initial: preferences.simpleMode,
-      ),
-    ],
-    onSave: (v) async {
-      final controller = ref.read(appPreferencesProvider.notifier);
-      await controller.setThemeMode(ThemeMode.values.byName(v['themeMode']));
-      await controller.setNavigationLayout(
-        NavigationLayout.values.byName(v['navigationLayout']),
-      );
-      await controller.setSimpleMode(v['simpleMode'] == true);
-    },
-  );
 
   Future<void> _planningSettings(
     BuildContext context,

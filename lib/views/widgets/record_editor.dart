@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/formatters.dart';
 import '../../models/enums.dart';
 import 'page_widgets.dart';
+import 'responsive_editor_dialog.dart';
 
 enum FieldKind {
   text,
@@ -127,26 +128,9 @@ class _RecordEditorState extends State<_RecordEditor> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 530,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _form,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 16,
-              children: [
-                if (widget.description != null) Text(widget.description!),
-                ...widget.fields.map(_field),
-                if (_error != null) InfoBanner(_error!, warning: true),
-              ],
-            ),
-          ),
-        ),
-      ),
+    child: ResponsiveEditorDialog(
+      maxWidth: 760,
+      title: widget.title,
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
@@ -157,6 +141,19 @@ class _RecordEditorState extends State<_RecordEditor> {
           child: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
         ),
       ],
+      child: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: [
+            if (widget.description != null) Text(widget.description!),
+            ...widget.fields.map(_field),
+            if (_error != null) InfoBanner(_error!, warning: true),
+          ],
+        ),
+      ),
     ),
   );
   Widget _field(EditorField f) {

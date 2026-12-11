@@ -9,6 +9,7 @@ import '../../services/finance_service.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/category_visuals.dart';
 import '../widgets/page_widgets.dart';
+import '../widgets/responsive_editor_dialog.dart';
 
 Future<void> showTransactionEditor(
   BuildContext context, {
@@ -18,10 +19,36 @@ Future<void> showTransactionEditor(
 }) => showDialog<void>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => TransactionEditor(
-    transaction: transaction,
-    categoryId: categoryId,
-    commitmentId: commitmentId,
+  builder: (_) => Consumer(
+    builder: (context, ref, _) {
+      final state = ref.watch(financeControllerProvider);
+      final data = state.value;
+      if (data != null &&
+          data.accounts.isNotEmpty &&
+          data.categories.any((category) => !category.archived)) {
+        return TransactionEditor(
+          transaction: transaction,
+          categoryId: categoryId,
+          commitmentId: commitmentId,
+        );
+      }
+      return ResponsiveEditorDialog(
+        title: 'Nouvelle opération',
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
+        child: state.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Text(
+                state.hasError
+                    ? 'Impossible de charger les comptes. Fermez puis réessayez.'
+                    : 'Déverrouillez votre profil et ajoutez un compte et une catégorie avant de saisir une opération.',
+              ),
+      );
+    },
   ),
 );
 
@@ -197,7 +224,6 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   Widget build(BuildContext context) {
     final data = ref.watch(financeControllerProvider).value;
     if (data == null) return const SizedBox.shrink();
-    final mobile = MediaQuery.sizeOf(context).width < 700;
     final category = data.category(_categoryId), contracts = _contracts(data);
     final isMove = [
       OperationType.savings,
@@ -223,30 +249,27 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final spent = finance.spent(data, category.id, _date) - previousBase;
     return PopScope(
       canPop: !_busy,
-      child: AlertDialog(
-        insetPadding: mobile ? EdgeInsets.zero : null,
-        shape: mobile ? const RoundedRectangleBorder() : null,
-        titlePadding: mobile ? const EdgeInsets.fromLTRB(20, 20, 20, 8) : null,
-        contentPadding: mobile
-            ? const EdgeInsets.symmetric(horizontal: 20)
-            : null,
-        actionsPadding: mobile
-            ? const EdgeInsets.fromLTRB(20, 4, 20, 16)
-            : null,
-        title: Text(
-          widget.transaction == null
-              ? 'Nouvelle opération'
-              : 'Modifier l’opération',
-        ),
-        content: SizedBox(
-          width: mobile ? double.maxFinite : 610,
-          child: SingleChildScrollView(
-            padding: mobile ? const EdgeInsets.only(bottom: 12) : null,
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
+      child: ResponsiveEditorDialog(
+        title: widget.transaction == null
+            ? 'Nouvelle opération'
+            : 'Modifier l’opération',
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : () => _save(data),
+            child: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
+          ),
+        ],
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              ResponsiveFieldGrid(
                 children: [
                   InkWell(
                     onTap: _busy
@@ -366,132 +389,116 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                             _amount.text = '';
                           }),
                   ),
-                  if (isMove)
-                    DropdownButtonFormField<String>(
-                      key: ValueKey(
-                        'dest-$_categoryId-$_accountId-$_destinationId',
-                      ),
-                      initialValue: _destinationId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: category.type == OperationType.savings
-                            ? 'Compte épargne'
-                            : 'Compte destinataire',
-                      ),
-                      items: data.accounts
-                          .where((a) => a.id != _accountId)
-                          .map(
-                            (a) => DropdownMenuItem(
-                              value: a.id,
-                              child: Text(
-                                '${a.name} · ${a.currency.code}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _destinationId = v),
-                      validator: (v) =>
-                          v == null ? 'Choisissez le second compte.' : null,
-                    ),
-                  if (isMove &&
-                      destination != null &&
-                      destination.currency != currency &&
-                      amount != 0)
-                    InfoBanner(
-                      'Conversion automatique : ${money(amount, currency: currency)} deviennent ${money(finance.convert(data, amount, currency, destination.currency), currency: destination.currency)} sur ${destination.name}.',
-                    ),
-                  if (category.type.needsCommitment || contracts.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('contract-$_categoryId-$_commitmentId'),
-                      initialValue: _commitmentId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Fiche liée',
-                      ),
-                      items: contracts
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c.id,
-                              child: Text(
-                                c.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _commitmentId = v),
-                      validator: (v) =>
-                          category.type.needsCommitment && v == null
-                          ? 'Créez puis choisissez une fiche de prêt, dette ou tontine.'
-                          : null,
-                    ),
-                  if (category.type.needsCommitment && contracts.isEmpty)
-                    const InfoBanner(
-                      'Créez d’abord la fiche dans Prêts accordés, Dettes ou Tontines, puis revenez enregistrer le mouvement.',
-                      warning: true,
-                    ),
-                  if (category.type.consumption && budget > 0)
-                    InfoBanner(
-                      'Enveloppe : ${moneyBase(data, budget)}. Déjà utilisé : ${moneyBase(data, spent)}. Reste après cette opération : ${moneyBase(data, budget - spent - amountBase)}.',
-                      warning: spent + amountBase > budget,
-                    ),
-                  if (category.type.consumption &&
-                      !(_boolean(_essential) ?? category.essential))
-                    const InfoBanner(
-                      'Kakeibo : en ai-je vraiment besoin ? Puis-je attendre ou payer moins cher ?',
-                    ),
-                  if (category.type == OperationType.income) ...[
-                    _choice('Éligibilité à la dîme', _eligible, {
-                      'default': 'Selon la catégorie',
-                      'yes': 'Revenu éligible',
-                      'no': 'Revenu exclu',
-                    }, (v) => _eligible = v),
-                    InfoBanner(
-                      (_boolean(_eligible) ?? category.titheEligible)
-                          ? 'À réserver pour les dons : ${moneyBase(data, (amountBase * data.settings.rateAt(_date) + 5000) ~/ 10000)}. Aucun paiement ne sera créé.'
-                          : 'Ce revenu ne crée pas de réserve de dons.',
-                    ),
-                  ],
-                  if (category.type == OperationType.family)
-                    _choice('Type d’aide', _help, {
-                      '': 'Non précisé',
-                      for (final v in [
-                        'Aide mensuelle',
-                        'Aide exceptionnelle',
-                        'Santé',
-                        'Scolarité',
-                        'Logement',
-                        'Alimentation',
-                        'Autre',
-                      ])
-                        v: v,
-                    }, (v) => _help = v),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _openOptions(context, data),
-                    icon: const Icon(Icons.tune, size: 18),
-                    label: const Text('Options : paiement, note, classement'),
-                  ),
-                  if (_error != null) InfoBanner(_error!, warning: true),
                 ],
               ),
-            ),
+              if (isMove)
+                DropdownButtonFormField<String>(
+                  key: ValueKey(
+                    'dest-$_categoryId-$_accountId-$_destinationId',
+                  ),
+                  initialValue: _destinationId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: category.type == OperationType.savings
+                        ? 'Compte épargne'
+                        : 'Compte destinataire',
+                  ),
+                  items: data.accounts
+                      .where((a) => a.id != _accountId)
+                      .map(
+                        (a) => DropdownMenuItem(
+                          value: a.id,
+                          child: Text(
+                            '${a.name} · ${a.currency.code}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() => _destinationId = v),
+                  validator: (v) =>
+                      v == null ? 'Choisissez le second compte.' : null,
+                ),
+              if (isMove &&
+                  destination != null &&
+                  destination.currency != currency &&
+                  amount != 0)
+                InfoBanner(
+                  'Conversion automatique : ${money(amount, currency: currency)} deviennent ${money(finance.convert(data, amount, currency, destination.currency), currency: destination.currency)} sur ${destination.name}.',
+                ),
+              if (category.type.needsCommitment || contracts.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  key: ValueKey('contract-$_categoryId-$_commitmentId'),
+                  initialValue: _commitmentId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Fiche liée'),
+                  items: contracts
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.id,
+                          child: Text(c.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() => _commitmentId = v),
+                  validator: (v) => category.type.needsCommitment && v == null
+                      ? 'Créez puis choisissez une fiche de prêt, dette ou tontine.'
+                      : null,
+                ),
+              if (category.type.needsCommitment && contracts.isEmpty)
+                const InfoBanner(
+                  'Créez d’abord la fiche dans Prêts accordés, Dettes ou Tontines, puis revenez enregistrer le mouvement.',
+                  warning: true,
+                ),
+              if (category.type.consumption && budget > 0)
+                InfoBanner(
+                  'Enveloppe : ${moneyBase(data, budget)}. Déjà utilisé : ${moneyBase(data, spent)}. Reste après cette opération : ${moneyBase(data, budget - spent - amountBase)}.',
+                  warning: spent + amountBase > budget,
+                ),
+              if (category.type.consumption &&
+                  !(_boolean(_essential) ?? category.essential))
+                const InfoBanner(
+                  'Kakeibo : en ai-je vraiment besoin ? Puis-je attendre ou payer moins cher ?',
+                ),
+              if (category.type == OperationType.income) ...[
+                _choice('Éligibilité à la dîme', _eligible, {
+                  'default': 'Selon la catégorie',
+                  'yes': 'Revenu éligible',
+                  'no': 'Revenu exclu',
+                }, (v) => _eligible = v),
+                InfoBanner(
+                  (_boolean(_eligible) ?? category.titheEligible)
+                      ? 'À réserver pour les dons : ${moneyBase(data, (amountBase * data.settings.rateAt(_date) + 5000) ~/ 10000)}. Aucun paiement ne sera créé.'
+                      : 'Ce revenu ne crée pas de réserve de dons.',
+                ),
+              ],
+              if (category.type == OperationType.family)
+                _choice('Type d’aide', _help, {
+                  '': 'Non précisé',
+                  for (final v in [
+                    'Aide mensuelle',
+                    'Aide exceptionnelle',
+                    'Santé',
+                    'Scolarité',
+                    'Logement',
+                    'Alimentation',
+                    'Autre',
+                  ])
+                    v: v,
+                }, (v) => _help = v),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _openOptions(context, data),
+                icon: const Icon(Icons.tune, size: 18),
+                label: const Text('Options : paiement, note, classement'),
+              ),
+              if (_error != null) InfoBanner(_error!, warning: true),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: _busy ? null : () => _save(data),
-            child: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
-          ),
-        ],
       ),
     );
   }
@@ -500,6 +507,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 820),
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) => SafeArea(
@@ -584,7 +592,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
     items: values.entries
-        .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+        .map(
+          (e) => DropdownMenuItem(
+            value: e.key,
+            child: Text(e.value, overflow: TextOverflow.ellipsis),
+          ),
+        )
         .toList(),
     onChanged: _busy ? null : (v) => setState(() => update(v!)),
   );

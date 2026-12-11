@@ -13,6 +13,7 @@ final appPreferencesProvider =
     );
 
 class AppPreferencesController extends AsyncNotifier<AppPreferences> {
+  Future<void> _pendingSave = Future.value();
   @override
   Future<AppPreferences> build() =>
       ref.read(appPreferencesServiceProvider).load();
@@ -26,10 +27,32 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
   Future<void> setSimpleMode(bool simple) =>
       _update((value) => value.copyWith(simpleMode: simple));
 
+  Future<void> setThemePreset(AppThemePreset preset) =>
+      _update((value) => value.copyWith(themePreset: preset));
+
+  Future<void> setMotif(AppMotif motif) =>
+      _update((value) => value.copyWith(motif: motif));
+
+  Future<void> setMotifIntensity(double intensity) =>
+      _update((value) => value.copyWith(motifIntensity: intensity));
+
+  Future<void> setCustomPalette({int? primary, int? accent, int? background}) =>
+      _update(
+        (value) => value.copyWith(
+          themePreset: AppThemePreset.custom,
+          customPrimary: primary,
+          customAccent: accent,
+          customBackground: background,
+        ),
+      );
+
   Future<void> _update(AppPreferences Function(AppPreferences) update) async {
     final current = state.value ?? const AppPreferences();
     final next = update(current);
     state = AsyncData(next);
-    await ref.read(appPreferencesServiceProvider).save(next);
+    final service = ref.read(appPreferencesServiceProvider);
+    final save = _pendingSave.then((_) => service.save(next));
+    _pendingSave = save.catchError((Object _) {});
+    await save;
   }
 }

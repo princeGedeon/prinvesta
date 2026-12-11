@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../services/finance_service.dart';
 import '../transactions/transaction_editor.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/prinvesta_logo.dart';
+import '../widgets/motif_surface.dart';
 import 'destinations.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -28,7 +30,16 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= 900;
+    final desktopPlatform = switch (defaultTargetPlatform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
+    // Desktop windows can be narrow in logical pixels (notably with DPI scaling).
+    // Keep a rail there; very small windows expose the same menu in a drawer.
+    final desktop = width >= (desktopPlatform ? 600 : 760);
+    final fullHeaderActions = width >= 1080;
     final preferences =
         ref.watch(appPreferencesProvider).value ?? const AppPreferences();
     final path = GoRouterState.of(context).uri.path;
@@ -39,14 +50,35 @@ class _AppShellState extends ConsumerState<AppShell> {
               'Prinvesta';
     final warning = ref.watch(notificationWarningProvider);
     final topNavigation =
-        wide && preferences.navigationLayout == NavigationLayout.topBar;
-    final showSidebar = wide && !topNavigation;
+        width >= 1180 &&
+        preferences.navigationLayout == NavigationLayout.topBar;
+    final showSidebar = desktop && !topNavigation;
+    final autoCompact = width < 980;
     final compact =
         preferences.navigationLayout == NavigationLayout.compactSidebar ||
         (preferences.navigationLayout == NavigationLayout.collapsibleSidebar &&
-            _collapsed);
+            (_collapsed || autoCompact)) ||
+        (preferences.navigationLayout == NavigationLayout.topBar &&
+            !topNavigation);
+    final canToggleSidebar =
+        showSidebar &&
+        preferences.navigationLayout == NavigationLayout.collapsibleSidebar &&
+        !autoCompact;
     return Scaffold(
-      appBar: wide
+      drawer: !desktop && desktopPlatform
+          ? Drawer(
+              child: SafeArea(
+                child: _sidebar(
+                  context,
+                  ref,
+                  path,
+                  compact: false,
+                  drawer: true,
+                ),
+              ),
+            )
+          : null,
+      appBar: desktop
           ? null
           : AppBar(
               title: Text(path == '/' ? 'Prinvesta' : title),
@@ -57,7 +89,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           children: [
             if (showSidebar)
               SizedBox(
-                width: compact ? 76 : 246,
+                width: compact ? 78 : 248,
                 child: _sidebar(context, ref, path, compact: compact),
               ),
             Expanded(
@@ -67,8 +99,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                     _topNavigation(context, ref, path, preferences),
                   Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 20 : 12,
-                      vertical: wide ? 10 : 4,
+                      horizontal: desktop ? 20 : 12,
+                      vertical: desktop ? 10 : 4,
                     ),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
@@ -80,9 +112,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
                     child: Row(
                       children: [
-                        if (showSidebar &&
-                            preferences.navigationLayout ==
-                                NavigationLayout.collapsibleSidebar)
+                        if (canToggleSidebar)
                           IconButton(
                             tooltip: _collapsed
                                 ? 'Déplier le menu'
@@ -94,7 +124,25 @@ class _AppShellState extends ConsumerState<AppShell> {
                               size: 20,
                             ),
                           ),
-                        if (!topNavigation)
+                        if (desktop)
+                          PopupMenuButton<NavigationLayout>(
+                            tooltip: 'Disposition du menu',
+                            icon: const Icon(Icons.view_sidebar_outlined),
+                            initialValue: preferences.navigationLayout,
+                            onSelected: (layout) => ref
+                                .read(appPreferencesProvider.notifier)
+                                .setNavigationLayout(layout),
+                            itemBuilder: (_) => [
+                              for (final layout in NavigationLayout.values)
+                                CheckedPopupMenuItem(
+                                  value: layout,
+                                  checked:
+                                      preferences.navigationLayout == layout,
+                                  child: Text(layout.label),
+                                ),
+                            ],
+                          ),
+                        if (desktop && !topNavigation)
                           Expanded(
                             child: Text(
                               title,
@@ -103,7 +151,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           )
-                        else
+                        else if (topNavigation)
                           const Spacer(),
                         IconButton(
                           tooltip: 'Mois précédent',
@@ -112,7 +160,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           icon: const Icon(Icons.chevron_left),
                         ),
                         ExpandedOrFixed(
-                          expand: !wide,
+                          expand: !desktop,
                           child: TextButton(
                             onPressed: () async {
                               final date = await showDatePicker(
@@ -141,7 +189,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                               ref.read(selectedMonthProvider.notifier).move(1),
                           icon: const Icon(Icons.chevron_right),
                         ),
-                        if (wide) ...[
+                        if (fullHeaderActions) ...[
                           TextButton(
                             onPressed: () => ref
                                 .read(selectedMonthProvider.notifier)
@@ -150,16 +198,23 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           const SizedBox(width: 8),
                           _desktopActions(context, ref),
+                        ] else if (desktop && width >= 760) ...[
+                          IconButton(
+                            tooltip: 'Ajouter une opération',
+                            onPressed: () => showTransactionEditor(context),
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                          _notificationButton(context, ref),
                         ],
                       ],
                     ),
                   ),
-                  if (warning != null && wide)
+                  if (warning != null)
                     Container(
                       color: Theme.of(context).colorScheme.tertiaryContainer,
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: desktop ? 28 : 12,
                         vertical: 8,
                       ),
                       child: Text(
@@ -174,7 +229,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ],
         ),
       ),
-      bottomNavigationBar: wide
+      bottomNavigationBar: desktop
           ? null
           : NavigationBar(
               selectedIndex: switch (path) {
@@ -245,23 +300,22 @@ class _AppShellState extends ConsumerState<AppShell> {
     ({String path, String label, IconData icon}) item,
   ) {
     final selected = path == item.path;
+    final palette = context.appColors;
     return TextButton.icon(
       onPressed: () => context.go(item.path),
       icon: Icon(item.icon, size: 19),
       label: Text(item.label),
       style: TextButton.styleFrom(
-        foregroundColor: selected
-            ? AppColors.blue
-            : Theme.of(context).colorScheme.onSurface,
+        foregroundColor: selected ? palette.primary : palette.ink,
         backgroundColor: selected
-            ? AppColors.blue.withValues(alpha: 0.1)
+            ? palette.primary.withValues(alpha: 0.1)
             : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
     );
   }
 
-  Widget _desktopActions(BuildContext context, WidgetRef ref) {
+  int _alertCount(WidgetRef ref) {
     final data = ref.watch(financeControllerProvider).value;
     final reminders = ref.watch(remindersProvider);
     final due = data == null
@@ -270,7 +324,23 @@ class _AppShellState extends ConsumerState<AppShell> {
               .plannedInMonth(data, DateTime.now())
               .where((e) => !e.date.isAfter(DateTime.now()))
               .length;
-    final count = reminders.length + due;
+    return reminders.length + due;
+  }
+
+  Widget _notificationButton(BuildContext context, WidgetRef ref) {
+    final count = _alertCount(ref);
+    return Badge.count(
+      count: count,
+      isLabelVisible: count > 0,
+      child: IconButton(
+        tooltip: 'Rappels et échéances',
+        onPressed: () => context.go('/reminders'),
+        icon: const Icon(Icons.notifications_none_outlined),
+      ),
+    );
+  }
+
+  Widget _desktopActions(BuildContext context, WidgetRef ref) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -279,15 +349,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           onPressed: () => showTransactionEditor(context),
           icon: const Icon(Icons.add_circle_outline),
         ),
-        Badge.count(
-          count: count,
-          isLabelVisible: count > 0,
-          child: IconButton(
-            tooltip: 'Rappels et échéances',
-            onPressed: () => context.go('/reminders'),
-            icon: const Icon(Icons.notifications_none_outlined),
-          ),
-        ),
+        _notificationButton(context, ref),
         IconButton(
           tooltip: 'Changer de thème',
           onPressed: () => _cycleTheme(ref),
@@ -384,81 +446,60 @@ class _AppShellState extends ConsumerState<AppShell> {
     bool drawer = false,
   }) {
     final profile = ref.watch(sessionControllerProvider).value?.activeProfile;
-    final surface = Theme.of(context).colorScheme.surface;
-    return Container(
-      decoration: BoxDecoration(
-        color: surface,
-        border: Border(
-          right: BorderSide(color: Theme.of(context).dividerColor),
-        ),
-      ),
+    final palette = context.appColors;
+    return Material(
+      color: palette.surface,
+      shape: RoundedRectangleBorder(side: BorderSide(color: palette.line)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: compact
-                ? const EdgeInsets.fromLTRB(12, 24, 12, 20)
-                : const EdgeInsets.fromLTRB(23, 26, 20, 20),
-            child: compact
-                ? const Center(child: PrinvestaLogo(markSize: 32))
-                : const PrinvestaLogo(markSize: 34, textSize: 22),
+          MotifSurface(
+            child: Padding(
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(12, 24, 12, 20)
+                  : const EdgeInsets.fromLTRB(23, 26, 20, 20),
+              child: compact
+                  ? const Center(child: PrinvestaMark(size: 32))
+                  : const PrinvestaLogo(markSize: 34, textSize: 22),
+            ),
           ),
           if (!compact)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 20, 18),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 20, 18),
               child: Text(
                 'Mes finances, en confiance.',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: palette.muted, fontSize: 12),
               ),
             ),
           Expanded(
             child: ListView(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
               children: [
                 for (final d in [...primaryDestinations, moreDestination])
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Tooltip(
-                      message: compact ? d.label : null,
-                      child: ListTile(
-                        selected: path == d.path,
-                        selectedTileColor: AppColors.blue.withValues(
-                          alpha: Theme.of(context).brightness == Brightness.dark
-                              ? 0.22
-                              : 0.1,
-                        ),
-                        selectedColor: AppColors.blue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        dense: true,
-                        contentPadding: compact
-                            ? EdgeInsets.zero
-                            : const EdgeInsets.symmetric(horizontal: 16),
-                        minLeadingWidth: 24,
-                        leading: Icon(d.icon, size: 20),
-                        title: compact
-                            ? null
-                            : Text(
-                                d.label,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: path == d.path
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                        onTap: () {
-                          if (drawer) Navigator.pop(context);
-                          context.go(d.path);
-                        },
-                      ),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: _sidebarItem(
+                      context,
+                      path,
+                      d,
+                      compact: compact,
+                      drawer: drawer,
                     ),
                   ),
               ],
             ),
           ),
-          Divider(color: Theme.of(context).dividerColor),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
+            child: _sidebarItem(
+              context,
+              path,
+              appDestinations.firstWhere((d) => d.path == '/settings'),
+              compact: compact,
+              drawer: drawer,
+            ),
+          ),
+          Divider(color: palette.line),
           Padding(
             padding: EdgeInsets.all(compact ? 10 : 14),
             child: compact
@@ -472,9 +513,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   )
                 : Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.shield_outlined,
-                        color: AppColors.green,
+                        color: palette.positive,
                         size: 23,
                       ),
                       const SizedBox(width: 10),
@@ -491,10 +532,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                                 fontSize: 13,
                               ),
                             ),
-                            const Text(
+                            Text(
                               'Stockage local chiffré',
                               style: TextStyle(
-                                color: AppColors.muted,
+                                color: palette.muted,
                                 fontSize: 11,
                               ),
                             ),
@@ -516,6 +557,71 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _sidebarItem(
+    BuildContext context,
+    String path,
+    ({String path, String label, IconData icon}) destination, {
+    required bool compact,
+    bool drawer = false,
+  }) {
+    final palette = context.appColors;
+    final selected = path == destination.path;
+    void onTap() {
+      if (drawer) Navigator.pop(context);
+      context.go(destination.path);
+    }
+
+    if (compact) {
+      return Tooltip(
+        message: destination.label,
+        child: Material(
+          color: selected
+              ? palette.primary.withValues(
+                  alpha: Theme.of(context).brightness == Brightness.dark
+                      ? .24
+                      : .11,
+                )
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 46,
+              child: Icon(
+                destination.icon,
+                size: 20,
+                color: selected ? palette.primary : palette.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return ListTile(
+      selected: selected,
+      selectedTileColor: palette.primary.withValues(
+        alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .11,
+      ),
+      selectedColor: palette.primary,
+      iconColor: palette.muted,
+      textColor: palette.ink,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      minLeadingWidth: 24,
+      leading: Icon(destination.icon, size: 20),
+      title: Text(
+        destination.label,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }

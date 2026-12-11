@@ -26,6 +26,7 @@ Future<CategoryModel?> showCategoryPicker(
   return showModalBottomSheet<CategoryModel>(
     context: context,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 900),
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (_) => _CategoryPickerSheet(categories: categories, title: title),
@@ -58,7 +59,6 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
     final activeSection = current == null && sections.length == 1
         ? sections.keys.single
         : _section;
-    final width = MediaQuery.sizeOf(context).width;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -98,8 +98,8 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
               Flexible(
                 child: SingleChildScrollView(
                   child: active == null
-                      ? _sectionGrid(sections, width)
-                      : _categoryGrid(active, width),
+                      ? _sectionGrid(sections)
+                      : _categoryGrid(active),
                 ),
               ),
             ],
@@ -109,46 +109,45 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
     );
   }
 
-  Widget _sectionGrid(
-    Map<String, List<CategoryModel>> sections,
-    double width,
-  ) => GridView.count(
-    crossAxisCount: width < 430 ? 2 : 3,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: 10,
-    crossAxisSpacing: 10,
-    childAspectRatio: 1.22,
-    children: [
-      for (final entry in sections.entries)
-        _PickerTile(
-          visual: categoryVisual(entry.value.first),
-          title: entry.key,
-          subtitle:
-              '${entry.value.length} catégorie${entry.value.length > 1 ? 's' : ''}',
-          onTap: () => setState(() => _section = entry.key),
-        ),
-    ],
-  );
+  Widget _sectionGrid(Map<String, List<CategoryModel>> sections) => _grid([
+    for (final entry in sections.entries)
+      _PickerTile(
+        visual: categoryVisual(entry.value.first),
+        title: entry.key,
+        subtitle:
+            '${entry.value.length} catégorie${entry.value.length > 1 ? 's' : ''}',
+        onTap: () => setState(() => _section = entry.key),
+      ),
+  ]);
 
-  Widget _categoryGrid(List<CategoryModel> categories, double width) =>
-      GridView.count(
-        crossAxisCount: width < 430 ? 2 : 3,
+  Widget _categoryGrid(List<CategoryModel> categories) => _grid([
+    for (final category in categories)
+      _PickerTile(
+        visual: categoryVisual(category),
+        title: _shortName(category.name),
+        subtitle: category.type.label,
+        onTap: () => Navigator.pop(context, category),
+      ),
+  ]);
+
+  Widget _grid(List<Widget> children) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = (constraints.maxWidth / (160 * scale)).floor().clamp(
+        1,
+        3,
+      );
+      return GridView.count(
+        crossAxisCount: columns,
+        mainAxisExtent: 85 + 65 * scale,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.28,
-        children: [
-          for (final category in categories)
-            _PickerTile(
-              visual: categoryVisual(category),
-              title: _shortName(category.name),
-              subtitle: category.type.label,
-              onTap: () => Navigator.pop(context, category),
-            ),
-        ],
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        children: children,
       );
+    },
+  );
 
   String _shortName(String name) =>
       name.contains(' · ') ? name.split(' · ').last : name;

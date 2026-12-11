@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../models/finance_data.dart';
+import 'motif_surface.dart';
 
 class FinanceBody extends ConsumerWidget {
   const FinanceBody({required this.builder, super.key});
@@ -19,10 +20,10 @@ class FinanceBody extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
                   size: 40,
-                  color: AppColors.danger,
+                  color: context.appColors.danger,
                 ),
                 const SizedBox(height: 12),
                 const Text('Impossible de charger votre espace.'),
@@ -45,16 +46,18 @@ class PageContent extends StatelessWidget {
   const PageContent({required this.children, super.key});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 700 ? 16 : 28),
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1450),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 22,
-          children: children,
+  Widget build(BuildContext context) => MotifSurface(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 760 ? 16 : 28),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1450),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 22,
+            children: children,
+          ),
         ),
       ),
     ),
@@ -81,7 +84,7 @@ class PageHeading extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 650),
             child: Text(
               subtitle,
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: context.appColors.muted),
             ),
           ),
         ],
@@ -122,7 +125,7 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 30),
       child: Column(
         children: [
-          Icon(icon, size: 40, color: AppColors.blue),
+          Icon(icon, size: 40, color: context.appColors.primary),
           const SizedBox(height: 16),
           Text(
             title,
@@ -135,7 +138,7 @@ class EmptyState extends StatelessWidget {
             child: Text(
               description,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: context.appColors.muted),
             ),
           ),
           if (action != null) ...[const SizedBox(height: 20), action!],
@@ -164,7 +167,9 @@ class InfoBanner extends StatelessWidget {
         Icon(
           warning ? Icons.warning_amber : Icons.info_outline,
           size: 20,
-          color: warning ? AppColors.amber : AppColors.blue,
+          color: warning
+              ? context.appColors.warning
+              : context.appColors.primary,
         ),
         const SizedBox(width: 12),
         Expanded(child: Text(text)),
@@ -189,7 +194,7 @@ Future<void> perform(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('FormatException: ', '')),
-          backgroundColor: AppColors.danger,
+          backgroundColor: context.appColors.danger,
         ),
       );
     }
@@ -228,7 +233,7 @@ class Metric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.muted)),
+          Text(label, style: TextStyle(color: context.appColors.muted)),
           const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -246,7 +251,7 @@ class Metric extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               detail!,
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: context.appColors.muted),
             ),
           ],
         ],

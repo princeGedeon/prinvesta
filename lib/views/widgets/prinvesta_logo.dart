@@ -13,40 +13,53 @@ class PrinvestaMark extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.ink, AppColors.blue],
+        colors: [
+          Color.alphaBlend(
+            Colors.black.withValues(alpha: .45),
+            context.appColors.primary,
+          ),
+          context.appColors.primary,
+        ],
       ),
       borderRadius: BorderRadius.circular(size * .29),
       boxShadow: glow
           ? [
               BoxShadow(
-                color: AppColors.blue.withValues(alpha: .26),
+                color: context.appColors.primary.withValues(alpha: .26),
                 blurRadius: size * .5,
                 offset: Offset(0, size * .18),
               ),
             ]
           : null,
     ),
-    child: CustomPaint(painter: const _MarkPainter()),
+    child: CustomPaint(
+      painter: _MarkPainter(
+        foreground: Theme.of(context).colorScheme.onPrimary,
+        accent: context.appColors.secondary,
+      ),
+    ),
   );
 }
 
 class _MarkPainter extends CustomPainter {
-  const _MarkPainter();
+  const _MarkPainter({required this.foreground, required this.accent});
+  final Color foreground;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final white = Paint()
-      ..color = Colors.white
+      ..color = foreground
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * .085
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final growth = Paint()
-      ..color = const Color(0xFF5EE0B0)
+      ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * .062
       ..strokeCap = StrokeCap.round
@@ -77,7 +90,8 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) =>
+      foreground != oldDelegate.foreground || accent != oldDelegate.accent;
 }
 
 class PrinvestaLogo extends StatelessWidget {
@@ -94,7 +108,9 @@ class PrinvestaLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = light ? Colors.white : Theme.of(context).colorScheme.onSurface;
-    final accent = light ? const Color(0xFF9DB7FF) : AppColors.blue;
+    final accent = light
+        ? Color.lerp(context.appColors.primary, Colors.white, .6)!
+        : context.appColors.primary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -138,7 +154,9 @@ class PrinvestaLogo extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: light ? const Color(0xFFC1D2E8) : AppColors.muted,
+                    color: light
+                        ? Colors.white.withValues(alpha: .75)
+                        : context.appColors.muted,
                   ),
                 ),
             ],

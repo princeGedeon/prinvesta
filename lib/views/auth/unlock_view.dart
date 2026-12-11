@@ -401,8 +401,11 @@ class _ProfileTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = profile.name.trim();
     final initial = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
+    final palette = context.appColors;
     return Material(
-      color: selected ? const Color(0xFFEAF0FF) : Colors.transparent,
+      color: selected
+          ? palette.primary.withValues(alpha: .12)
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -413,10 +416,10 @@ class _ProfileTile extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: selected
-                    ? AppColors.blue
-                    : AppColors.background,
-                foregroundColor: selected ? Colors.white : AppColors.ink,
+                backgroundColor: selected ? palette.primary : palette.fill,
+                foregroundColor: selected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : palette.ink,
                 child: Text(initial),
               ),
               const SizedBox(width: 12),
@@ -431,9 +434,9 @@ class _ProfileTile extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     if (lastUsed)
-                      const Text(
+                      Text(
                         'Dernier profil utilisé',
-                        style: TextStyle(fontSize: 11, color: AppColors.muted),
+                        style: TextStyle(fontSize: 11, color: palette.muted),
                       ),
                   ],
                 ),
@@ -442,7 +445,7 @@ class _ProfileTile extends StatelessWidget {
                 selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: selected ? AppColors.blue : AppColors.muted,
+                color: selected ? palette.primary : palette.muted,
                 size: 20,
               ),
             ],

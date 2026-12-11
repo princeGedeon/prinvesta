@@ -27,7 +27,7 @@ class PlanningView extends ConsumerWidget {
         children: [
           PageHeading(
             'Planification',
-            'Anticipez un revenu, une charge ou un projet. Rien n’est compté dans le solde tant que vous ne confirmez pas l’échéance dans le journal.',
+            'Prévoyez une date, un montant et un compte, puis choisissez un traitement manuel, automatique ou par notification.',
             action: Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -68,7 +68,10 @@ class PlanningView extends ConsumerWidget {
             ],
           ),
           const InfoBanner(
-            'Une planification est une intention, pas une opération. Quand la date arrive, utilisez « Comptabiliser » pour créer la vraie opération dans le journal. Une planification mensuelle réapparaît automatiquement chaque mois à la même date.',
+            'Manuel : confirmez avec « Comptabiliser ». Automatique : les échéances dues sont ajoutées au journal à l’ouverture, ou en arrière-plan sur Android si activé. Notification seulement : aucun ajout automatique. Aucun de ces modes ne déclenche un paiement bancaire. Une récurrence mensuelle crée une nouvelle échéance chaque mois, sans doublon.',
+          ),
+          const InfoBanner(
+            'Notifications : activez-les dans Paramètres → Rappels privés. Android et macOS peuvent avertir lorsque l’application est fermée, sous réserve des autorisations système. Sur Windows et Linux, consultez l’application. Il n’y a pas de relance quotidienne automatique jusqu’au règlement ; une échéance non traitée reste à confirmer dans son mois de planification.',
           ),
           if (occurrences.isEmpty)
             EmptyState(

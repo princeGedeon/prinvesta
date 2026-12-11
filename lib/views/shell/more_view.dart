@@ -129,10 +129,10 @@ class _MoreTile extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.blue.withValues(alpha: .12),
+                  color: scheme.primary.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: AppColors.blue, size: 21),
+                child: Icon(icon, color: scheme.primary, size: 21),
               ),
               Text(
                 label,
