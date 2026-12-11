@@ -56,15 +56,16 @@ nouvelle version, augmentez `msix_version` (par exemple `0.2.1.0`).
 
 ## macOS
 
-1. Ouvrez `Prinvesta-0.2.0-macos-x64.dmg`.
+1. Ouvrez `Prinvesta-0.2.0-macos-arm64.dmg`.
 2. Glissez **Prinvesta** dans **Applications**.
 3. Au premier lancement, faites un clic droit sur l'application puis
    **Ouvrir** si Gatekeeper affiche un avertissement.
 
-Le paquet CI est signé ad hoc, pas notarié. Apple Silicon le lance via
-Rosetta 2. Pour une diffusion publique, signez avec un certificat
-**Developer ID Application**, notarisez avec `notarytool`, puis agrafez le
-ticket avec `xcrun stapler staple`.
+Le paquet CI est signé ad hoc, pas notarié. Le runner GitHub actuel produit
+une version **arm64** pour Apple Silicon. Sur un Mac Intel, construisez
+localement avec `flutter build macos --release`. Pour une diffusion publique,
+signez avec un certificat **Developer ID Application**, notarisez avec
+`notarytool`, puis agrafez le ticket avec `xcrun stapler staple`.
 
 ## Linux
 
@@ -98,6 +99,6 @@ Get-FileHash .\Prinvesta-Setup-0.2.0.exe -Algorithm SHA256
 Sur macOS ou Linux :
 
 ```bash
-shasum -a 256 Prinvesta-0.2.0-macos-x64.dmg
+shasum -a 256 Prinvesta-0.2.0-macos-arm64.dmg
 sha256sum Prinvesta-0.2.0-linux-x64.tar.gz
 ```

@@ -32,7 +32,7 @@ Version actuelle : **0.2.0**.
 | Plateforme | Fichier |
 | --- | --- |
 | Windows | `Prinvesta-Setup-0.2.0.exe` ou `Prinvesta-0.2.0-x64.msix` |
-| macOS | `Prinvesta-0.2.0-macos-x64.dmg` |
+| macOS | `Prinvesta-0.2.0-macos-arm64.dmg` |
 | Linux | `Prinvesta-0.2.0-linux-x64.tar.gz` |
 | Android | `Prinvesta-0.2.0.apk` |
 
