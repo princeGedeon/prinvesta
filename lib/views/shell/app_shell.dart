@@ -17,6 +17,8 @@ import '../widgets/prinvesta_logo.dart';
 import '../widgets/motif_surface.dart';
 import 'destinations.dart';
 import 'mode_switch.dart';
+import '../widgets/context_help.dart';
+import '../widgets/profile_brand.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.child, super.key});
@@ -96,7 +98,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             Expanded(
               child: Column(
                 children: [
-                  const ModeSwitch(),
+                  ModeSwitch(path: path),
                   if (topNavigation)
                     _topNavigation(context, ref, path, preferences),
                   Container(
@@ -303,16 +305,24 @@ class _AppShellState extends ConsumerState<AppShell> {
   ) {
     final selected = path == item.path;
     final palette = context.appColors;
-    return TextButton.icon(
-      onPressed: () => context.go(item.path),
-      icon: Icon(item.icon, size: 19),
-      label: Text(item.label),
-      style: TextButton.styleFrom(
-        foregroundColor: selected ? palette.primary : palette.ink,
-        backgroundColor: selected
-            ? palette.primary.withValues(alpha: 0.1)
-            : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return GestureDetector(
+      onSecondaryTap: () => showContextHelp(context, item.path),
+      onLongPress: () => showContextHelp(context, item.path),
+      child: Tooltip(
+        waitDuration: const Duration(seconds: 15),
+        message: helpFor(item.path).purpose,
+        child: TextButton.icon(
+          onPressed: () => context.go(item.path),
+          icon: Icon(item.icon, size: 19),
+          label: Text(item.label),
+          style: TextButton.styleFrom(
+            foregroundColor: selected ? palette.primary : palette.ink,
+            backgroundColor: selected
+                ? palette.primary.withValues(alpha: 0.1)
+                : Colors.transparent,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
+        ),
       ),
     );
   }
@@ -460,9 +470,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               padding: compact
                   ? const EdgeInsets.fromLTRB(12, 24, 12, 20)
                   : const EdgeInsets.fromLTRB(23, 26, 20, 20),
-              child: compact
-                  ? const Center(child: PrinvestaMark(size: 40))
-                  : const PrinvestaLogo(markSize: 42, textSize: 22),
+              child: ProfileBrand(compact: compact),
             ),
           ),
           if (!compact)
@@ -577,53 +585,66 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     if (compact) {
-      return Tooltip(
-        message: destination.label,
-        child: Material(
-          color: selected
-              ? palette.primary.withValues(
-                  alpha: Theme.of(context).brightness == Brightness.dark
-                      ? .24
-                      : .11,
-                )
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 46,
-              child: Icon(
-                destination.icon,
-                size: 20,
-                color: selected ? palette.primary : palette.muted,
+      return GestureDetector(
+        onSecondaryTap: () => showContextHelp(context, destination.path),
+        onLongPress: () => showContextHelp(context, destination.path),
+        child: Tooltip(
+          waitDuration: const Duration(seconds: 15),
+          message: '${destination.label}\n${helpFor(destination.path).purpose}',
+          child: Material(
+            color: selected
+                ? palette.primary.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? .24
+                        : .11,
+                  )
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: 46,
+                child: Icon(
+                  destination.icon,
+                  size: 20,
+                  color: selected ? palette.primary : palette.muted,
+                ),
               ),
             ),
           ),
         ),
       );
     }
-    return ListTile(
-      selected: selected,
-      selectedTileColor: palette.primary.withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .11,
-      ),
-      selectedColor: palette.primary,
-      iconColor: palette.muted,
-      textColor: palette.ink,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      minLeadingWidth: 24,
-      leading: Icon(destination.icon, size: 20),
-      title: Text(
-        destination.label,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+    return GestureDetector(
+      onSecondaryTap: () => showContextHelp(context, destination.path),
+      onLongPress: () => showContextHelp(context, destination.path),
+      child: Tooltip(
+        waitDuration: const Duration(seconds: 15),
+        message: helpFor(destination.path).purpose,
+        child: ListTile(
+          selected: selected,
+          selectedTileColor: palette.primary.withValues(
+            alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .11,
+          ),
+          selectedColor: palette.primary,
+          iconColor: palette.muted,
+          textColor: palette.ink,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          minLeadingWidth: 24,
+          leading: Icon(destination.icon, size: 20),
+          title: Text(
+            destination.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+          onTap: onTap,
         ),
       ),
-      onTap: onTap,
     );
   }
 }

@@ -87,6 +87,10 @@ class _BudgetsViewState extends ConsumerState<BudgetsView> {
           const InfoBanner(
             'Une « enveloppe » est simplement un budget pour une catégorie. Exemple : prévoyez 50 000 FCFA pour les courses ; après 20 000 FCFA de dépenses notées dans le journal, il reste 30 000 FCFA de budget. Aucun argent n’est bloqué sur votre compte.',
           ),
+          if (data.settings.organization.professional)
+            const InfoBanner(
+              'Entreprise : prévoyez par exemple 1 000 EUR de frais de personnel. Si vous payez 600 EUR et les notez dans le journal, il reste 400 EUR de budget prévu. Ce n’est ni le solde bancaire ni un bulletin de salaire. Utilisez une fiche de charge récurrente pour le suivi et Planification pour la date.',
+            ),
           const InfoBanner(
             'Revenus : montant que vous attendez. Dépenses : plafond à ne pas dépasser. Épargne, dons, tontines et dettes : objectif de contribution. Le budget sert de repère ; pour recevoir un rappel ou programmer une opération, utilisez Planification ou une fiche d’engagement.',
           ),

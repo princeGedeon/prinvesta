@@ -43,7 +43,15 @@ class CommitmentsView extends ConsumerWidget {
       return PageContent(
         children: [
           PageHeading(
-            type.label,
+            data.settings.organization.professional
+                ? switch (type) {
+                    CommitmentType.fixedCharge => 'Charges récurrentes',
+                    CommitmentType.savingsGoal => 'Réserves et projets',
+                    CommitmentType.debt => 'Dettes et emprunts',
+                    CommitmentType.loan => 'Avances et prêts accordés',
+                    _ => type.label,
+                  }
+                : type.label,
             description,
             action: FilledButton.icon(
               onPressed: () => _edit(context, ref, data),
@@ -51,6 +59,14 @@ class CommitmentsView extends ConsumerWidget {
               label: const Text('Ajouter une fiche'),
             ),
           ),
+          if (type == CommitmentType.debt ||
+              type == CommitmentType.loan ||
+              type == CommitmentType.savingsGoal)
+            InfoBanner(switch (type) {
+              CommitmentType.debt => 'Dette = somme que vous devez. Un emprunt reçu augmente la trésorerie et la dette, sans être une recette commerciale. Un remboursement du capital réduit la dette. Notez séparément les intérêts en dépense et liez chaque mouvement à cette fiche.',
+              CommitmentType.loan => 'Créance = somme qu’un tiers vous doit. Le prêt accordé sort du compte ; le remboursement reçu diminue cette créance, sans être une vente. Utilisez le solde antérieur seulement si le prêt existait avant votre suivi, sans le doubler par une nouvelle écriture.',
+              _ => 'Un projet est un objectif, pas un paiement. Les versements d’épargne déplacent l’argent vers une réserve. L’achat final se note séparément en dépense lorsqu’il a lieu. Ne comptez pas une réserve et un achat comme deux dépenses.',
+            }),
           Wrap(
             spacing: 14,
             runSpacing: 14,

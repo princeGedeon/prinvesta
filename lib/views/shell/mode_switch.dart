@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/app_preferences_controller.dart';
+import '../widgets/context_help.dart';
 
 class ModeSwitch extends ConsumerWidget {
-  const ModeSwitch({super.key});
+  const ModeSwitch({this.path = '/', super.key});
+  final String path;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,6 +19,8 @@ class ModeSwitch extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            HelpButton(path: path),
+            const Spacer(),
             const Text('Simple', style: TextStyle(fontSize: 12)),
             const SizedBox(width: 6),
             Semantics(

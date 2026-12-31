@@ -17,6 +17,7 @@ import '../widgets/record_editor.dart';
 import '../widgets/sensitive_action_dialog.dart';
 import 'appearance_dialog.dart';
 import 'data_safety_settings.dart';
+import 'organization_settings.dart';
 
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
@@ -32,6 +33,7 @@ class SettingsView extends ConsumerWidget {
             'Paramètres',
             'Vos règles financières, vos rappels et votre référentiel de catégories.',
           ),
+          OrganizationSettings(data: data),
           Surface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

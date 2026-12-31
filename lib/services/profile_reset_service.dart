@@ -11,6 +11,7 @@ class ProfileResetService {
         settings: SettingsModel(
           startDate: DateTime(now.year, now.month, now.day),
           defaultCurrency: previous.settings.defaultCurrency,
+          organization: previous.settings.organization,
           backgroundSyncEnabled: false,
           notificationsEnabled: false,
         ),

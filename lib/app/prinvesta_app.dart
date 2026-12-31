@@ -11,6 +11,7 @@ import '../models/app_preferences.dart';
 import '../models/finance_data.dart';
 import 'app_router.dart';
 import 'app_theme.dart';
+import 'adaptive_display.dart';
 
 class PrinvestaApp extends ConsumerStatefulWidget {
   const PrinvestaApp({super.key});
@@ -147,6 +148,10 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
         child: MaterialApp.router(
           title: 'Prinvesta',
           debugShowCheckedModeBanner: false,
+          builder: (context, child) => AdaptiveDisplay(
+            scale: preferences.interfaceScale,
+            child: child ?? const SizedBox.shrink(),
+          ),
           scaffoldMessengerKey: _messengerKey,
           theme: buildTheme(
             motif: preferences.motif,

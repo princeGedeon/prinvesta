@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_theme.dart';
 import '../../controllers/import_export_controller.dart';
+import '../../controllers/finance_controller.dart';
 import '../../services/backup_service.dart';
 import '../../services/excel_import_service.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/record_editor.dart';
+import 'export_dialog.dart';
 
 class ImportExportView extends ConsumerStatefulWidget {
   const ImportExportView({super.key});
@@ -61,7 +63,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Le journal Excel et CSV couvre toute la période. Le PDF et le tableau de bord Excel concernent le mois sélectionné.',
+              'Choisissez une période et une devise avant de créer un rapport PDF, Excel ou CSV. La sauvegarde chiffrée conserve toujours le profil complet et ses pièces.',
             ),
             const SizedBox(height: 18),
             Wrap(
@@ -73,9 +75,24 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                     onPressed: _busy
                         ? null
                         : () => _run(() async {
+                            final data = ref
+                                .read(financeControllerProvider)
+                                .value;
+                            if (data == null) return;
+                            final options = format == 'prinvesta'
+                                ? null
+                                : await showExportDialog(
+                                    context,
+                                    data: data,
+                                    month: ref.read(selectedMonthProvider),
+                                    format: format,
+                                  );
+                            if (format != 'prinvesta' && options == null) {
+                              return;
+                            }
                             final uri = await ref
                                 .read(importExportControllerProvider)
-                                .export(format);
+                                .export(format, options: options);
                             if (uri != null && mounted) {
                               setState(
                                 () => _message = 'Fichier enregistré : $uri',
@@ -173,7 +190,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Un export XLSX Prinvesta contient un instantané complet pour sa réimportation. Modifier uniquement ses feuilles de rapport ne modifie pas cet instantané. Les feuilles Excel ne servent pas à synchroniser deux appareils.',
+              'Les nouveaux rapports XLSX filtrés ne sont pas des sauvegardes réimportables. Les anciens XLSX complets avec instantané restent reconnus. Pour une restauration intégrale avec les pièces, choisissez .prinvesta. Les feuilles Excel ne synchronisent pas deux appareils.',
               style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],
@@ -199,6 +216,7 @@ class _ImportExportViewState extends ConsumerState<ImportExportView> {
                     'Fiches d’engagement',
                     '${_preview!.data.commitments.length}',
                   ),
+                  Metric('Pièces', '${_preview!.data.documents.length}'),
                 ],
               ),
               for (final warning in _preview!.warnings)

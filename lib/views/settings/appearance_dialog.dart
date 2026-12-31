@@ -42,6 +42,32 @@ class AppearanceDialog extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _SectionTitle(
+                      'Taille de l’interface',
+                      'Agrandit les textes, icônes, boutons et formulaires ensemble. Automatique adapte les grands écrans et les TV.',
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<InterfaceScale>(
+                      key: ValueKey(preferences.interfaceScale),
+                      initialValue: preferences.interfaceScale,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Affichage'),
+                      items: [
+                        for (final scale in InterfaceScale.values)
+                          DropdownMenuItem(
+                            value: scale,
+                            child: Text(scale.label),
+                          ),
+                      ],
+                      onChanged: (scale) {
+                        if (scale != null) {
+                          ref
+                              .read(appPreferencesProvider.notifier)
+                              .setInterfaceScale(scale);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    const _SectionTitle(
                       'Mode d’affichage',
                       'Choisissez si Prinvesta suit le système ou garde un mode clair ou sombre.',
                     ),

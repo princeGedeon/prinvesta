@@ -22,6 +22,11 @@ import 'package:prinvesta/views/widgets/record_editor.dart';
 
 import '../helpers/fixtures.dart';
 
+Finder _tooltipStartingWith(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Tooltip && (widget.message ?? '').split('\n').first == text,
+);
+
 class _MemoryPreferences extends AppPreferencesService {
   _MemoryPreferences(this.value);
   AppPreferences value;
@@ -237,7 +242,7 @@ void main() {
     await tester.tap(find.byTooltip('Replier le menu'));
     await tester.pumpAndSettle();
     expect(find.text('Mes finances, en confiance.'), findsNothing);
-    expect(find.byTooltip('Comptes'), findsOneWidget);
+    expect(_tooltipStartingWith('Comptes'), findsOneWidget);
     await tester.tap(find.byTooltip('Déplier le menu'));
     await tester.pumpAndSettle();
     expect(find.text('Mes finances, en confiance.'), findsOneWidget);
@@ -276,7 +281,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Comptes'), findsOneWidget);
+    expect(_tooltipStartingWith('Comptes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -426,7 +431,7 @@ void main() {
     );
     expect(
       container.read(appPreferencesProvider).requireValue.themePreset,
-      AppThemePreset.afro,
+      AppThemePreset.classic,
     );
     expect(tester.takeException(), isNull);
   });

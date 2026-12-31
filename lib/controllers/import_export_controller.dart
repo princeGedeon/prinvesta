@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../models/finance_data.dart';
+import '../models/export_options.dart';
 import '../services/backup_service.dart';
 import '../services/excel_import_service.dart';
 import '../services/export_service.dart';
@@ -36,20 +37,26 @@ class ImportExportController {
     return bytes == null ? null : ExcelImportService().preview(bytes);
   }
 
-  Future<Uri?> export(String format) async {
+  Future<Uri?> export(String format, {ExportOptions? options}) async {
     final data = ref.read(financeControllerProvider).requireValue!;
     final month = ref.read(selectedMonthProvider);
     final service = ExportService();
     final bytes = switch (format) {
-      'xlsx' => service.excel(data, month),
-      'csv' => service.csv(data),
-      'pdf' => await service.pdf(data, month),
+      'xlsx' => service.excel(
+        data,
+        month,
+        options:
+            options ?? ExportOptions(currency: data.settings.defaultCurrency),
+      ),
+      'csv' => service.csv(data, options: options),
+      'pdf' => await service.pdf(data, month, options: options),
       'prinvesta' => await backupBytes(data),
       _ => throw ArgumentError('Format inconnu.'),
     };
     return FilePicker.saveFile(
-      fileName:
-          'Prinvesta_${month.year}-${month.month.toString().padLeft(2, '0')}.$format',
+      fileName: format == 'prinvesta'
+          ? 'Prinvesta_sauvegarde_${DateTime.now().millisecondsSinceEpoch}.prinvesta'
+          : 'Prinvesta_${options?.from?.toIso8601String().substring(0, 10) ?? 'tout'}_${options?.to?.toIso8601String().substring(0, 10) ?? 'journal'}_${options?.currency.code ?? data.settings.defaultCurrency.code}.$format',
       bytes: bytes,
       dialogTitle:
           'Enregistrer ${format == 'prinvesta' ? 'la sauvegarde chiffrée' : 'l’export non chiffré'}',

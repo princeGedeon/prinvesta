@@ -1,7 +1,7 @@
 name: prinvesta
-description: "Prinvesta : finances personnelles privées, budgets, engagements et comptes multi-devises."
+description: "Prinvesta : finances privées pour particuliers et entreprises, budgets, pièces, rapports et comptes multi-devises."
 publish_to: 'none'
-version: 0.2.1+3
+version: 0.2.3+4
 
 environment:
   sdk: ^3.14.0
@@ -44,6 +44,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
+    - assets/fonts/
 
 inno_bundle:
   id: 550e8400-e29b-41d4-a716-446655440000 # Sera généré automatiquement au 1er lancement si absent
@@ -61,8 +62,8 @@ msix_config:
   publisher: "CN=Prince Gedeon GUEDJE"
   logo_path: assets/branding/prinvesta-mark.png
   trim_logo: false
-  description: "Prinvesta - finances personnelles privées, budgets et comptes multi-devises."
-  msix_version: 0.2.1.0
+  description: "Prinvesta - finances privées, budgets, pièces et comptes multi-devises."
+  msix_version: 0.2.3.0
   architecture: x64
   languages: fr-FR, en-US
-  output_name: Prinvesta-0.2.1-x64
+  output_name: Prinvesta-0.2.3-x64

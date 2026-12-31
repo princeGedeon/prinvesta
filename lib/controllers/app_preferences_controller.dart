@@ -30,6 +30,9 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
   Future<void> setThemePreset(AppThemePreset preset) =>
       _update((value) => value.copyWith(themePreset: preset));
 
+  Future<void> setInterfaceScale(InterfaceScale scale) =>
+      _update((value) => value.copyWith(interfaceScale: scale));
+
   Future<void> setMotif(AppMotif motif) =>
       _update((value) => value.copyWith(motif: motif));
 

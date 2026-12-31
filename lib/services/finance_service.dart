@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../core/formatters.dart';
 import '../models/finance_data.dart';
+import 'document_service.dart';
 
 class FinanceSummary {
   const FinanceSummary({
@@ -564,6 +565,16 @@ class FinanceService {
   }
 
   void validate(FinanceData data) {
+    DocumentService.validate(data);
+    final organization = data.settings.organization;
+    if (organization.name.length > 150 ||
+        organization.address.length > 1000 ||
+        organization.registration.length > 150 ||
+        organization.logoBase64.length > 750000) {
+      throw const FormatException(
+        'Identité du profil ou logo trop volumineux.',
+      );
+    }
     void unique(Iterable<String> ids, String label) {
       final values = ids.toList();
       if (values.toSet().length != values.length ||

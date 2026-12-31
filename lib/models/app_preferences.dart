@@ -10,7 +10,7 @@ enum NavigationLayout {
 }
 
 enum AppThemePreset {
-  classic('Classique', 'Bleu Prinvesta, net et familier.'),
+  classic('Pro', 'Ardoise, bleu discret et fond gris doux.'),
   afro('Afro · Indigo', 'Indigo tissé, or et fond lin.'),
   afroTerre('Afro · Terre', 'Terre cuite, cuivre et argile douce.'),
   afroForet('Afro · Forêt', 'Vert profond, or et fond sauge.'),
@@ -53,17 +53,28 @@ enum AppBackgroundPreset {
       values.any((p) => p.colorValue == value) ? value : linen.colorValue;
 }
 
+enum InterfaceScale {
+  automatic('Automatique'),
+  standard('Standard'),
+  large('Grand'),
+  television('Grand écran / TV');
+
+  const InterfaceScale(this.label);
+  final String label;
+}
+
 class AppPreferences {
   const AppPreferences({
     this.themeMode = ThemeMode.system,
     this.navigationLayout = NavigationLayout.collapsibleSidebar,
     this.simpleMode = true,
-    this.themePreset = AppThemePreset.afro,
+    this.themePreset = AppThemePreset.classic,
     this.customPrimary = 0xFF3159CE,
     this.customAccent = 0xFF24745E,
     this.customBackground = 0xFFF3F6FA,
-    this.motif = AppMotif.woven,
+    this.motif = AppMotif.none,
     this.motifIntensity = .35,
+    this.interfaceScale = InterfaceScale.automatic,
   });
 
   final ThemeMode themeMode;
@@ -75,6 +86,7 @@ class AppPreferences {
   final int customBackground;
   final AppMotif motif;
   final double motifIntensity;
+  final InterfaceScale interfaceScale;
 
   Color get customPrimaryColor => Color(customPrimary);
   Color get customAccentColor => Color(customAccent);
@@ -91,6 +103,7 @@ class AppPreferences {
     int? customBackground,
     AppMotif? motif,
     double? motifIntensity,
+    InterfaceScale? interfaceScale,
   }) => AppPreferences(
     themeMode: themeMode ?? this.themeMode,
     navigationLayout: navigationLayout ?? this.navigationLayout,
@@ -103,6 +116,7 @@ class AppPreferences {
     ),
     motif: motif ?? this.motif,
     motifIntensity: (motifIntensity ?? this.motifIntensity).clamp(0, 1),
+    interfaceScale: interfaceScale ?? this.interfaceScale,
   );
 
   Map<String, dynamic> toJson() => {
@@ -115,6 +129,7 @@ class AppPreferences {
     'customBackground': customBackground,
     'motif': motif.name,
     'motifIntensity': motifIntensity,
+    'interfaceScale': interfaceScale.name,
   };
 
   factory AppPreferences.fromJson(Map<String, dynamic> j) => AppPreferences(
@@ -124,7 +139,7 @@ class AppPreferences {
     ),
     simpleMode: j['simpleMode'] ?? true,
     themePreset: AppThemePreset.values.byName(
-      j['themePreset'] ?? AppThemePreset.afro.name,
+      j['themePreset'] ?? AppThemePreset.classic.name,
     ),
     customPrimary: (j['customPrimary'] as num?)?.toInt() ?? 0xFF3159CE,
     customAccent: (j['customAccent'] as num?)?.toInt() ?? 0xFF24745E,
@@ -133,11 +148,15 @@ class AppPreferences {
     ),
     motif: AppMotif.values.firstWhere(
       (motif) => motif.name == j['motif'],
-      orElse: () => AppMotif.woven,
+      orElse: () => AppMotif.none,
     ),
     motifIntensity: ((j['motifIntensity'] as num?)?.toDouble() ?? .35).clamp(
       0,
       1,
+    ),
+    interfaceScale: InterfaceScale.values.firstWhere(
+      (value) => value.name == j['interfaceScale'],
+      orElse: () => InterfaceScale.automatic,
     ),
   );
 }

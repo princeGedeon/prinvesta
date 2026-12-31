@@ -1,5 +1,6 @@
 import 'enums.dart';
 import 'planned_operation_model.dart';
+import 'organization_model.dart';
 
 class TitheRule {
   const TitheRule({required this.from, required this.basisPoints});
@@ -39,6 +40,7 @@ class SettingsModel {
     this.usdRate = 600,
     this.defaultCurrency = Currency.eur,
     this.snoozedUntil = const {},
+    this.organization = const OrganizationModel(),
   });
   final DateTime startDate;
   final List<TitheRule> titheRules;
@@ -65,6 +67,7 @@ class SettingsModel {
   /// historique (FCFA) afin de ne pas réinterpréter les profils existants.
   final Currency defaultCurrency;
   final Map<String, String> snoozedUntil;
+  final OrganizationModel organization;
   int rateAt(DateTime date) {
     var rate = 0;
     final rules = [...titheRules]..sort((a, b) => a.from.compareTo(b.from));
@@ -97,8 +100,12 @@ class SettingsModel {
     'usdRate': usdRate,
     'defaultCurrency': defaultCurrency.code,
     'snoozedUntil': snoozedUntil,
+    'organization': organization.toJson(),
   };
   factory SettingsModel.fromJson(Map<String, dynamic> j) => SettingsModel(
+    organization: OrganizationModel.fromJson(
+      Map<String, dynamic>.from(j['organization'] as Map? ?? const {}),
+    ),
     startDate: DateTime.parse(j['startDate']),
     titheRules: (j['titheRules'] as List)
         .map((e) => TitheRule.fromJson(Map<String, dynamic>.from(e)))

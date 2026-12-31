@@ -10,6 +10,8 @@ import '../widgets/category_picker.dart';
 import '../widgets/category_visuals.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/responsive_editor_dialog.dart';
+import '../documents/document_editor.dart';
+import '../../services/document_service.dart';
 
 Future<void> showTransactionEditor(
   BuildContext context, {
@@ -66,6 +68,8 @@ class TransactionEditor extends ConsumerStatefulWidget {
 }
 
 class _TransactionEditorState extends ConsumerState<TransactionEditor> {
+  final List<DocumentModel> _newDocuments = [];
+  late final TextEditingController _party;
   final _form = GlobalKey<FormState>();
   late TextEditingController _amount, _note;
   late DateTime _date;
@@ -85,6 +89,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final t = widget.transaction;
     _amount = TextEditingController();
     _note = TextEditingController(text: t?.note ?? '');
+    _party = TextEditingController(text: t?.party ?? '');
     _date = t?.date ?? DateTime.now();
     _categoryId =
         t?.categoryId ??
@@ -131,6 +136,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   void dispose() {
     _amount.dispose();
     _note.dispose();
+    _party.dispose();
     super.dispose();
   }
 
@@ -200,7 +206,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         ),
         destinationAccountId: _destinationId,
         commitmentId: _commitmentId,
-        party: contract?.name ?? '',
+        plannedOperationId: widget.transaction?.plannedOperationId,
+        plannedOccurrenceKey: widget.transaction?.plannedOccurrenceKey,
+        party: _party.text.trim().isNotEmpty
+            ? _party.text.trim()
+            : contract?.name ?? '',
         payment: _payment,
         familyHelp: _help,
         note: _note.text.trim(),
@@ -208,7 +218,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         fixedOverride: _boolean(_fixed),
         titheEligibleOverride: _boolean(_eligible),
       );
-      await ref.read(financeControllerProvider.notifier).saveTransaction(t);
+      await ref
+          .read(financeControllerProvider.notifier)
+          .saveTransaction(t, documents: _newDocuments);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -459,12 +471,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                   'Enveloppe : ${moneyBase(data, budget)}. Déjà utilisé : ${moneyBase(data, spent)}. Reste après cette opération : ${moneyBase(data, budget - spent - amountBase)}.',
                   warning: spent + amountBase > budget,
                 ),
-              if (category.type.consumption &&
+              if (!data.settings.organization.professional &&
+                  category.type.consumption &&
                   !(_boolean(_essential) ?? category.essential))
                 const InfoBanner(
                   'Kakeibo : en ai-je vraiment besoin ? Puis-je attendre ou payer moins cher ?',
                 ),
-              if (category.type == OperationType.income) ...[
+              if (!data.settings.organization.professional &&
+                  category.type == OperationType.income) ...[
                 _choice('Éligibilité à la dîme', _eligible, {
                   'default': 'Selon la catégorie',
                   'yes': 'Revenu éligible',
@@ -490,6 +504,59 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                   ])
                     v: v,
                 }, (v) => _help = v),
+              TextFormField(
+                controller: _party,
+                enabled: !_busy,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: data.settings.organization.professional
+                      ? 'Client / fournisseur / salarié / bénéficiaire'
+                      : 'Personne / bénéficiaire (facultatif)',
+                ),
+              ),
+              for (final document in [
+                ...data.documents.where(
+                  (doc) =>
+                      doc.owner == DocumentOwner.transaction &&
+                      doc.ownerId == widget.transaction?.id,
+                ),
+                ..._newDocuments,
+              ])
+                ListTile(
+                  leading: const Icon(Icons.attach_file),
+                  title: Text(
+                    document.title.isEmpty ? document.fileName : document.title,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(document.kind.label),
+                  onTap: () => perform(
+                    context,
+                    () => DocumentService().saveCopy(document),
+                  ),
+                  trailing: _newDocuments.contains(document)
+                      ? IconButton(
+                          tooltip: 'Retirer cette pièce avant enregistrement',
+                          icon: const Icon(Icons.close),
+                          onPressed: () =>
+                              setState(() => _newDocuments.remove(document)),
+                        )
+                      : null,
+                ),
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => perform(context, () async {
+                        final document = await pickDocument(
+                          context,
+                          allowLink: false,
+                        );
+                        if (document != null && mounted) {
+                          setState(() => _newDocuments.add(document));
+                        }
+                      }),
+                icon: const Icon(Icons.attach_file),
+                label: const Text('Joindre une facture, un reçu ou un fichier'),
+              ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _openOptions(context, data),
                 icon: const Icon(Icons.tune, size: 18),

@@ -34,6 +34,7 @@ class _SetupViewState extends ConsumerState<SetupView> {
     for (final n in ['Compte bancaire', 'Espèces', 'Épargne']) n: Currency.eur,
   };
   Currency _defaultCurrency = Currency.eur;
+  ProfileKind _kind = ProfileKind.personal;
   DateTime _start = monthOf(DateTime.now());
   int _step = 0, _day = 5, _hour = 19;
   bool _tithe = true,
@@ -123,11 +124,12 @@ class _SetupViewState extends ConsumerState<SetupView> {
         _defaultCurrency,
       );
       final settings = SettingsModel(
+        organization: OrganizationModel(kind: _kind, name: _name.text.trim()),
         startDate: _start,
         titheRules: [
           TitheRule(
             from: _start,
-            basisPoints: _tithe
+            basisPoints: _tithe && _kind == ProfileKind.personal
                 ? (double.parse(_rate.text.replaceAll(',', '.')) * 100).round()
                 : 0,
           ),
@@ -243,6 +245,20 @@ class _SetupViewState extends ConsumerState<SetupView> {
   );
   List<Widget> _fields() => switch (_step) {
     0 => [
+      DropdownButtonFormField<ProfileKind>(
+        initialValue: _kind,
+        decoration: const InputDecoration(labelText: 'Type de profil'),
+        items: [
+          for (final kind in ProfileKind.values)
+            DropdownMenuItem(value: kind, child: Text(kind.label)),
+        ],
+        onChanged: _busy
+            ? null
+            : (kind) => setState(() {
+                _kind = kind!;
+                _tithe = _kind == ProfileKind.personal;
+              }),
+      ),
       TextFormField(
         controller: _name,
         decoration: const InputDecoration(
@@ -368,69 +384,77 @@ class _SetupViewState extends ConsumerState<SetupView> {
           ],
         ),
     ],
-    2 => [
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: _tithe,
-        onChanged: (v) => setState(() => _tithe = v),
-        title: const Text('Activer le calcul de la dîme et des dons'),
-      ),
-      if (_tithe)
-        TextFormField(
-          controller: _rate,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Quel taux souhaitez-vous réserver ?',
-            suffixText: '%',
-          ),
-          validator: (v) {
-            final n = double.tryParse(v!.replaceAll(',', '.'));
-            return n == null || n < 0 || n > 100
-                ? 'Choisissez un taux entre 0 et 100 %.'
-                : null;
-          },
-        ),
-      const Text(
-        'Par défaut, les revenus gagnés sont éligibles. Les cadeaux et remboursements de frais sont exclus. Vous pourrez adapter chaque catégorie et chaque revenu.',
-      ),
-      TextFormField(
-        controller: _arrears,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(
-          labelText: 'Montant antérieur restant à donner',
-          suffixText: _defaultCurrency.symbol,
-        ),
-        validator: (v) {
-          final error = _validMoney(v, _defaultCurrency);
-          if (error != null) return error;
-          return parseMoney(v!, currency: _defaultCurrency) < 0
-              ? 'Le montant doit être positif.'
-              : null;
-        },
-      ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: _carry,
-        onChanged: (v) => setState(() => _carry = v),
-        title: const Text(
-          'Reporter les restes et les avances d’un mois à l’autre',
-        ),
-      ),
-      DropdownButtonFormField<int>(
-        initialValue: _day,
-        decoration: const InputDecoration(
-          labelText: 'Quel jour souhaitez-vous recevoir le rappel mensuel ?',
-        ),
-        items: List.generate(
-          31,
-          (i) => DropdownMenuItem(
-            value: i + 1,
-            child: Text('Le ${i + 1} du mois'),
-          ),
-        ),
-        onChanged: (v) => _day = v!,
-      ),
-    ],
+    2 =>
+      _kind == ProfileKind.business
+          ? [
+              const InfoBanner(
+                'Entreprise : recettes clients, fournisseurs, personnel, fonctionnement et projets. Les charges fixes, dettes, créances et réserves restent disponibles. Aucun calcul automatique de dîme, paie légale ou déclaration fiscale n’est activé.',
+              ),
+            ]
+          : [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _tithe,
+                onChanged: (v) => setState(() => _tithe = v),
+                title: const Text('Activer le calcul de la dîme et des dons'),
+              ),
+              if (_tithe)
+                TextFormField(
+                  controller: _rate,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Quel taux souhaitez-vous réserver ?',
+                    suffixText: '%',
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v!.replaceAll(',', '.'));
+                    return n == null || n < 0 || n > 100
+                        ? 'Choisissez un taux entre 0 et 100 %.'
+                        : null;
+                  },
+                ),
+              const Text(
+                'Par défaut, les revenus gagnés sont éligibles. Les cadeaux et remboursements de frais sont exclus. Vous pourrez adapter chaque catégorie et chaque revenu.',
+              ),
+              TextFormField(
+                controller: _arrears,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Montant antérieur restant à donner',
+                  suffixText: _defaultCurrency.symbol,
+                ),
+                validator: (v) {
+                  final error = _validMoney(v, _defaultCurrency);
+                  if (error != null) return error;
+                  return parseMoney(v!, currency: _defaultCurrency) < 0
+                      ? 'Le montant doit être positif.'
+                      : null;
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _carry,
+                onChanged: (v) => setState(() => _carry = v),
+                title: const Text(
+                  'Reporter les restes et les avances d’un mois à l’autre',
+                ),
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: _day,
+                decoration: const InputDecoration(
+                  labelText:
+                      'Quel jour souhaitez-vous recevoir le rappel mensuel ?',
+                ),
+                items: List.generate(
+                  31,
+                  (i) => DropdownMenuItem(
+                    value: i + 1,
+                    child: Text('Le ${i + 1} du mois'),
+                  ),
+                ),
+                onChanged: (v) => _day = v!,
+              ),
+            ],
     _ => [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,

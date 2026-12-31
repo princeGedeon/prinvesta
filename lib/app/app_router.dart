@@ -12,6 +12,7 @@ import '../views/budgets/budgets_view.dart';
 import '../views/commitments/commitments_view.dart';
 import '../views/dashboard/dashboard_view.dart';
 import '../views/donations/donations_view.dart';
+import '../views/documents/documents_view.dart';
 import '../views/family/family_view.dart';
 import '../views/import_export/import_export_view.dart';
 import '../views/planning/planning_view.dart';
@@ -48,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/', builder: (_, _) => const DashboardView()),
           GoRoute(path: '/more', builder: (_, _) => const MoreView()),
+          GoRoute(path: '/documents', builder: (_, _) => const DocumentsView()),
           GoRoute(
             path: '/transactions',
             builder: (_, _) => const TransactionsView(),

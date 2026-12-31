@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">Budget, compte, journal et planification : quatre outils différents</title>
+  <desc id="desc">Comparaison visuelle : le budget prévoit, le compte situe l’argent réel, le journal note ce qui a eu lieu, la planification rappelle quand agir.</desc>
+  <rect width="1200" height="620" rx="24" fill="#E6EBF0"/>
+  <text x="56" y="62" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#203855">Quatre outils, quatre questions différentes</text>
+  <text x="56" y="95" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#52667C">Prinvesta sépare ce que vous prévoyez, ce que vous possédez, ce qui s’est passé et ce qui reste à faire.</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="56" y="130" width="252" height="420" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="56" y="130" width="252" height="10" rx="5" fill="#3159CE"/>
+    <text x="80" y="180" font-size="22" font-weight="700" fill="#203855">Budget mensuel</text>
+    <text x="80" y="212" font-size="16" font-weight="600" fill="#3159CE">Combien prévoir ?</text>
+    <text x="80" y="250" font-size="15" fill="#334155">Un plafond ou un objectif</text>
+    <text x="80" y="272" font-size="15" fill="#334155">par catégorie, pour un mois.</text>
+    <rect x="80" y="300" width="204" height="98" rx="12" fill="#EEF3FF"/>
+    <text x="94" y="326" font-size="13" fill="#52667C">Exemple · Courses</text>
+    <text x="94" y="352" font-size="15" fill="#203855">Prévu : 50 000 FCFA</text>
+    <text x="94" y="374" font-size="15" fill="#203855">Dépensé : 20 000 FCFA</text>
+    <text x="94" y="392" font-size="13" fill="#3159CE">Reste prévu : 30 000 FCFA</text>
+    <text x="80" y="438" font-size="14" fill="#52667C">Ce n’est pas de l’argent bloqué</text>
+    <text x="80" y="460" font-size="14" fill="#52667C">et ce n’est pas un compte.</text>
+    <text x="80" y="506" font-size="14" font-weight="600" fill="#203855">On le définit avant de dépenser.</text>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="324" y="130" width="252" height="420" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="324" y="130" width="252" height="10" rx="5" fill="#24745E"/>
+    <text x="348" y="180" font-size="22" font-weight="700" fill="#203855">Comptes</text>
+    <text x="348" y="212" font-size="16" font-weight="600" fill="#24745E">Où est l’argent ?</text>
+    <text x="348" y="250" font-size="15" fill="#334155">Banque, caisse, Mobile Money,</text>
+    <text x="348" y="272" font-size="15" fill="#334155">chaque compte a sa devise.</text>
+    <rect x="348" y="300" width="204" height="98" rx="12" fill="#EAF7F1"/>
+    <text x="362" y="326" font-size="13" fill="#52667C">Exemple · deux comptes</text>
+    <text x="362" y="352" font-size="15" fill="#203855">Banque : 1 200 EUR</text>
+    <text x="362" y="374" font-size="15" fill="#203855">Caisse : 50 000 FCFA</text>
+    <text x="362" y="392" font-size="13" fill="#24745E">Total converti aux taux enregistrés</text>
+    <text x="348" y="438" font-size="14" fill="#52667C">Un virement interne n’est pas</text>
+    <text x="348" y="460" font-size="14" fill="#52667C">une nouvelle dépense.</text>
+    <text x="348" y="506" font-size="14" font-weight="600" fill="#203855">On vérifie le solde réel.</text>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="592" y="130" width="252" height="420" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="592" y="130" width="252" height="10" rx="5" fill="#AE7416"/>
+    <text x="616" y="180" font-size="22" font-weight="700" fill="#203855">Journal</text>
+    <text x="616" y="212" font-size="16" font-weight="600" fill="#AE7416">Que s’est-il passé ?</text>
+    <text x="616" y="250" font-size="15" fill="#334155">Chaque recette ou dépense</text>
+    <text x="616" y="272" font-size="15" fill="#334155">réellement réalisée, datée.</text>
+    <rect x="616" y="300" width="204" height="98" rx="12" fill="#FFF6E5"/>
+    <text x="630" y="326" font-size="13" fill="#52667C">Exemple · entreprise</text>
+    <text x="630" y="352" font-size="15" fill="#203855">Fournisseur payé : 250 EUR</text>
+    <text x="630" y="374" font-size="15" fill="#203855">Compte Banque · facture jointe</text>
+    <text x="630" y="392" font-size="13" fill="#AE7416">Le solde est recalculé</text>
+    <text x="616" y="438" font-size="14" fill="#52667C">Une pièce jointe documente</text>
+    <text x="616" y="460" font-size="14" fill="#52667C">l’écriture, sans créer un paiement.</text>
+    <text x="616" y="506" font-size="14" font-weight="600" fill="#203855">On note après le mouvement réel.</text>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="860" y="130" width="284" height="420" rx="18" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <rect x="860" y="130" width="284" height="10" rx="5" fill="#7C5CC4"/>
+    <text x="884" y="180" font-size="22" font-weight="700" fill="#203855">Planification</text>
+    <text x="884" y="212" font-size="16" font-weight="600" fill="#7C5CC4">Quand faut-il agir ?</text>
+    <text x="884" y="250" font-size="15" fill="#334155">Une opération datée, unique</text>
+    <text x="884" y="272" font-size="15" fill="#334155">ou mensuelle, avec un rappel.</text>
+    <rect x="884" y="300" width="236" height="98" rx="12" fill="#F3EEFC"/>
+    <text x="898" y="326" font-size="13" fill="#52667C">Exemple · loyer</text>
+    <text x="898" y="352" font-size="15" fill="#203855">Chaque mois le 5 · 500 EUR</text>
+    <text x="898" y="374" font-size="15" fill="#203855">Manuel · Automatique · Rappel</text>
+    <text x="898" y="392" font-size="13" fill="#7C5CC4">Automatique crée l’écriture due</text>
+    <text x="884" y="438" font-size="14" fill="#52667C">Prinvesta ne réalise aucun</text>
+    <text x="884" y="460" font-size="14" fill="#52667C">paiement bancaire à votre place.</text>
+    <text x="884" y="506" font-size="14" font-weight="600" fill="#203855">On l’utilise pour les échéances.</text>
+  </g>
+
+  <text x="56" y="590" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#52667C">Astuce : dans l’application, le bouton ? ou un clic droit / appui long sur un menu ouvre l’aide détaillée et les exemples.</text>
+</svg>

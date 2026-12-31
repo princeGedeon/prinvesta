@@ -3,6 +3,114 @@ import 'package:uuid/uuid.dart';
 import '../models/finance_data.dart';
 
 class ReferenceDataService {
+  static List<CategoryModel> categoriesFor(ProfileKind kind) {
+    if (kind == ProfileKind.personal) return categories();
+    CategoryModel entry(String name, OperationType type, String section) =>
+        CategoryModel(
+          id: categoryId('business/$name'),
+          name: name,
+          type: type,
+          section: section,
+          group: type == OperationType.income
+              ? BudgetGroup.neutral
+              : BudgetGroup.needs,
+          essential: true,
+        );
+    return [
+      for (final name in [
+        'Ventes de produits',
+        'Prestations de services',
+        'Règlements clients',
+        'Subventions et aides',
+        'Autres recettes',
+      ])
+        entry(name, OperationType.income, 'Recettes de l’entreprise'),
+      for (final name in [
+        'Salaires et indemnités',
+        'Prestataires et honoraires',
+        'Remboursements de frais',
+        'Charges sociales',
+        'Formation',
+      ])
+        entry(name, OperationType.expense, 'Équipe et personnel'),
+      for (final name in [
+        'Loyer et locaux',
+        'Électricité et eau',
+        'Téléphone et internet',
+        'Assurances',
+        'Fournitures',
+        'Frais bancaires',
+      ])
+        entry(name, OperationType.expense, 'Fonctionnement'),
+      for (final name in [
+        'Achats fournisseurs',
+        'Sous-traitance',
+        'Projets et chantiers',
+        'Marketing et communication',
+        'Déplacements professionnels',
+        'Matériel et équipement',
+        'Impôts et taxes payés',
+        'Autres dépenses',
+      ])
+        entry(name, OperationType.expense, 'Activité et projets'),
+      for (final category in categories().where(
+        (c) => [
+          OperationType.transfer,
+          OperationType.savings,
+          OperationType.loan,
+          OperationType.loanRepayment,
+          OperationType.borrowing,
+          OperationType.debtRepayment,
+        ].contains(c.type),
+      ))
+        category,
+    ];
+  }
+
+  static FinanceData adaptContext(
+    FinanceData data,
+    OrganizationModel organization,
+  ) {
+    if (data.settings.organization.kind == organization.kind) {
+      return data.copyWith(
+        settings: SettingsModel.fromJson({
+          ...data.settings.toJson(),
+          'organization': organization.toJson(),
+        }),
+      );
+    }
+    final template = categoriesFor(organization.kind);
+    final ids = template.map((c) => c.id).toSet();
+    return data.copyWith(
+      settings: SettingsModel.fromJson({
+        ...data.settings.toJson(),
+        'organization': organization.toJson(),
+        if (organization.professional)
+          'titheRules': [
+            ...data.settings.titheRules.map((r) => r.toJson()),
+            TitheRule(from: DateTime.now(), basisPoints: 0).toJson(),
+          ],
+      }),
+      categories: [
+        ...template.map((category) {
+          final previous = data.categories
+              .where((c) => c.id == category.id)
+              .firstOrNull;
+          return previous == null
+              ? category
+              : CategoryModel.fromJson({
+                  ...previous.toJson(),
+                  'archived': false,
+                });
+        }),
+        for (final category in data.categories.where(
+          (c) => !ids.contains(c.id),
+        ))
+          CategoryModel.fromJson({...category.toJson(), 'archived': true}),
+      ],
+    );
+  }
+
   static String categoryId(String name) =>
       const Uuid().v5(Namespace.url.value, 'prinvesta/category/$name');
 
@@ -272,7 +380,7 @@ class ReferenceDataService {
     final previousDay = settings.startDate.subtract(const Duration(days: 1));
     return FinanceData(
       settings: settings,
-      categories: categories(),
+      categories: categoriesFor(settings.organization.kind),
       accounts: [
         for (final entry in balances.entries)
           AccountModel(

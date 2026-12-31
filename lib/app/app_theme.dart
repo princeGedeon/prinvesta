@@ -158,7 +158,7 @@ class AppDecoration extends ThemeExtension<AppDecoration> {
 
 ThemeData buildTheme({
   Brightness brightness = Brightness.light,
-  AppThemePreset preset = AppThemePreset.afro,
+  AppThemePreset preset = AppThemePreset.classic,
   int customPrimary = 0xFF3159CE,
   int customAccent = 0xFF24745E,
   int customBackground = 0xFFF3F6FA,
@@ -377,8 +377,8 @@ AppPalette _palette({
           : const AppPalette(
               primary: AppColors.blue,
               secondary: AppColors.green,
-              background: AppColors.background,
-              surface: Colors.white,
+              background: Color(0xFFE6EBF0),
+              surface: Color(0xFFF2F4F7),
               ink: AppColors.ink,
               muted: AppColors.muted,
               line: Color(0xFFE2E8F0),

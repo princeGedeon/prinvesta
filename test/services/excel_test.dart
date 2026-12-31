@@ -7,10 +7,12 @@ import 'package:prinvesta/models/finance_data.dart';
 import 'package:prinvesta/services/excel_import_service.dart';
 import 'package:prinvesta/services/export_service.dart';
 import 'package:prinvesta/services/finance_service.dart';
+import 'package:excel/excel.dart';
 
 import '../helpers/fixtures.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => initializeDateFormatting('fr_FR'));
   final demo = File('../Gestion_Financiere_DEMO.xlsm');
   test(
@@ -46,14 +48,23 @@ void main() {
     expect(preview.data.transactions, isEmpty);
     expect(preview.data.categories.length, 74);
   }, skip: !File('../Gestion_Financiere.xlsm').existsSync());
-  test('export XLSX et réimport sans perte de données', () {
+  test('export XLSX lisible sans instantané technique caché', () {
     var data = fixture();
     data = data.copyWith(
       transactions: [operation(data, 'salary', OperationType.income, 300000)],
     );
     final bytes = ExportService().excel(data, DateTime(2026, 1));
-    final preview = ExcelImportService().preview(bytes);
-    expect(preview.data.toJson(), data.toJson());
+    final book = Excel.decodeBytes(bytes);
+    expect(
+      book.tables.keys,
+      containsAll([
+        'Rapport',
+        'Journal',
+        'Par catégorie',
+        'Comptes à la clôture',
+      ]),
+    );
+    expect(book.tables.keys, isNot(contains('Prinvesta données')));
   });
   test('les cellules CSV potentiellement exécutables sont neutralisées', () {
     var data = fixture();

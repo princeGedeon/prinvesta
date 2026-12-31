@@ -61,7 +61,10 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
     return operation;
   }
 
-  Future<void> saveTransaction(TransactionModel transaction) => mutate((d) {
+  Future<void> saveTransaction(
+    TransactionModel transaction, {
+    List<DocumentModel> documents = const [],
+  }) => mutate((d) {
     final category = d.category(transaction.categoryId);
     final frozen = TransactionModel.fromJson({
       ...transaction.toJson(),
@@ -71,6 +74,13 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
       'fixedOverride': transaction.fixedOverride ?? category.fixed,
     });
     return d.copyWith(
+      documents: [
+        ...d.documents,
+        ...documents.map(
+          (document) =>
+              document.link(DocumentOwner.transaction, transaction.id),
+        ),
+      ],
       transactions: [
         ...d.transactions.where((t) => t.id != transaction.id),
         frozen,
@@ -79,6 +89,12 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
   });
   Future<void> deleteTransaction(String id) => mutate(
     (d) => d.copyWith(
+      documents: [
+        for (final doc in d.documents)
+          doc.owner == DocumentOwner.transaction && doc.ownerId == id
+              ? doc.link(null, null)
+              : doc,
+      ],
       transactions: d.transactions.where((t) => t.id != id).toList(),
     ),
   );
@@ -122,6 +138,12 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
   );
   Future<void> deletePlannedOperation(String id) => mutate(
     (d) => d.copyWith(
+      documents: [
+        for (final doc in d.documents)
+          doc.owner == DocumentOwner.plan && doc.ownerId == id
+              ? doc.link(null, null)
+              : doc,
+      ],
       plannedOperations: d.plannedOperations.where((e) => e.id != id).toList(),
     ),
   );
@@ -170,6 +192,12 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
       );
     }
     return d.copyWith(
+      documents: [
+        for (final doc in d.documents)
+          doc.owner == DocumentOwner.commitment && doc.ownerId == id
+              ? doc.link(null, null)
+              : doc,
+      ],
       commitments: d.commitments.where((e) => e.id != id).toList(),
     );
   });
@@ -218,6 +246,20 @@ class FinanceController extends AsyncNotifier<FinanceData?> {
   Future<void> saveReview(ReviewModel value) => mutate(
     (d) => d.copyWith(
       reviews: [...d.reviews.where((e) => e.id != value.id), value],
+    ),
+  );
+  Future<void> saveDocument(DocumentModel document) => mutate(
+    (data) => data.copyWith(
+      documents: [
+        ...data.documents.where((d) => d.id != document.id),
+        document,
+      ],
+    ),
+  );
+
+  Future<void> deleteDocument(String id) => mutate(
+    (data) => data.copyWith(
+      documents: data.documents.where((d) => d.id != id).toList(),
     ),
   );
   Future<void> saveSettings(SettingsModel value) async {

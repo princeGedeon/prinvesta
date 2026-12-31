@@ -38,7 +38,7 @@ void main() {
       (preset) => preset.name.startsWith('afro'),
     );
     expect(afro.length, 5);
-    expect(const AppPreferences().themePreset, AppThemePreset.afro);
+    expect(const AppPreferences().themePreset, AppThemePreset.classic);
     expect(
       afro
           .map((preset) => buildTheme(preset: preset).colorScheme.primary)
@@ -102,7 +102,7 @@ void main() {
         'simpleMode': true,
       });
 
-      expect(restored.themePreset, AppThemePreset.afro);
+      expect(restored.themePreset, AppThemePreset.classic);
       expect(restored.customPrimaryColor, const Color(0xFF3159CE));
     },
   );
@@ -136,7 +136,7 @@ void main() {
       'motif': 'inconnu',
       'motifIntensity': 4,
     });
-    expect(prefs.motif, AppMotif.woven);
+    expect(prefs.motif, AppMotif.none);
     expect(prefs.motifIntensity, 1);
     expect(prefs.copyWith(motifIntensity: -1).motifIntensity, 0);
   });

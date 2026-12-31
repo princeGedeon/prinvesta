@@ -18,6 +18,11 @@ const moreDestination = (
 );
 
 const appDestinations = <({String path, String label, IconData icon})>[
+  (
+    path: '/documents',
+    label: 'Pièces et justificatifs',
+    icon: Icons.folder_copy_outlined,
+  ),
   (path: '/', label: 'Tableau de bord', icon: Icons.space_dashboard_outlined),
   (path: '/transactions', label: 'Journal', icon: Icons.receipt_long_outlined),
   (

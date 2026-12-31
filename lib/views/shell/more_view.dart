@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
 import '../../controllers/app_preferences_controller.dart';
+import '../../controllers/finance_controller.dart';
 import '../../models/app_preferences.dart';
 import '../widgets/page_widgets.dart';
 import 'destinations.dart';
 
 const _simplePaths = {
+  '/documents',
   '/budgets',
   '/commitments/fixedCharge',
   '/reminders',
@@ -23,6 +25,14 @@ class MoreView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final preferences =
         ref.watch(appPreferencesProvider).value ?? const AppPreferences();
+    final business =
+        ref
+            .watch(financeControllerProvider)
+            .value
+            ?.settings
+            .organization
+            .professional ??
+        false;
     final items = appDestinations
         .where(
           (d) =>
@@ -30,7 +40,20 @@ class MoreView extends ConsumerWidget {
               (!preferences.simpleMode && _simplePaths.contains(d.path)),
         )
         .where(
-          (d) => preferences.simpleMode ? _simplePaths.contains(d.path) : true,
+          (d) => preferences.simpleMode
+              ? _simplePaths.contains(d.path) ||
+                    (business &&
+                        [
+                          '/commitments/debt',
+                          '/commitments/loan',
+                          '/commitments/savingsGoal',
+                        ].contains(d.path))
+              : !business ||
+                    ![
+                      '/family',
+                      '/donations',
+                      '/commitments/tontine',
+                    ].contains(d.path),
         )
         .toList();
     return LayoutBuilder(
@@ -77,7 +100,18 @@ class MoreView extends ConsumerWidget {
                 children: [
                   for (final item in items)
                     _MoreTile(
-                      label: item.label,
+                      label: business
+                          ? switch (item.path) {
+                              '/commitments/debt' => 'Dettes et emprunts',
+                              '/commitments/loan' =>
+                                'Avances et prêts accordés',
+                              '/commitments/savingsGoal' =>
+                                'Réserves et projets',
+                              '/commitments/fixedCharge' =>
+                                'Charges récurrentes',
+                              _ => item.label,
+                            }
+                          : item.label,
                       icon: item.icon,
                       onTap: () => context.go(item.path),
                     ),

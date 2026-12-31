@@ -75,6 +75,7 @@ class FinanceRepository {
       'commitments': <dynamic>[],
       'plannedOperations': <dynamic>[],
       'reviews': <dynamic>[],
+      'documents': <dynamic>[],
     };
     for (final row in rows) {
       if (row.collection == 'meta') continue;
@@ -133,6 +134,7 @@ class FinanceRepository {
         'commitments',
         'plannedOperations',
         'reviews',
+        'documents',
       ]) {
         for (final item in j[collection] as List) {
           final id = switch (collection) {
