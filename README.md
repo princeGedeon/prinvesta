@@ -4,7 +4,7 @@ Finances privées, hors cloud : budgets, comptes multi-devises, journal,
 planification, pièces justificatives et rapports pour les particuliers comme
 pour les entreprises. Application Flutter pour Windows, macOS, Linux et Android.
 
-Version actuelle : **0.2.3**.
+Version actuelle : **0.2.4**.
 
 [**Télécharger Prinvesta**](https://princegedeon.github.io/prinvesta/) ·
 [Dernière release](https://github.com/princeGedeon/prinvesta/releases/latest) ·
@@ -17,6 +17,12 @@ Version actuelle : **0.2.3**.
   L’entreprise dispose de catégories adaptées (recettes clients, fournisseurs,
   personnel, fonctionnement, projets, impôts et taxes) et d’une identité avec
   logo repris dans les rapports PDF.
+- **Catégories personnalisables par profil** : nom, fonction, rubrique, icône
+  et couleur modifiables pour Personnel comme pour Entreprise ; les catégories
+  archivées restent consultables.
+- **Guide d’accueil au premier lancement** : quatre écrans courts expliquent
+  l’essentiel (comptes, journal, budget, planification, pièces et rapports),
+  puis l’application démarre. Il reste ignorable avec « Passer ».
 - **Pièces et justificatifs** : factures, reçus, contrats ou tout fichier local
   (5 Mo max par fichier, 20 Mo par profil), reliés au journal, aux fiches ou
   aux planifications, recherchables et exportables en copie.
@@ -26,10 +32,20 @@ Version actuelle : **0.2.3**.
   chiffrée `.prinvesta` reste le format de restauration.
 - **Budget, compte, journal, planification** : quatre rôles distincts expliqués
   dans l’application par le bouton **?**, le clic droit, l’appui long ou une
-  infobulle après 15 secondes de survol.
-- **Apparence** : thème **Pro** par défaut, palettes Afro et personnalisées,
-  modes clair/sombre, motifs et couleurs du logo réglables ; affichage
-  **Grand écran / TV** agrandissant ensemble textes, contrôles et icônes.
+  infobulle courte et colorée après 15 secondes de survol. Le panneau d’aide
+  présente les exemples dans des blocs colorés.
+- **Paramètres en blocs colorés** : identité, apparence, dons, rappels,
+  devises, répartition, catégories, sécurité et sauvegarde sont séparés en
+  cartes teintées avec un léger effet au survol.
+- **Apparence** : thème **Pro** par défaut (papier pierre, ardoise et cuivre),
+  quatre palettes travaillées clair/sombre — Pro, Afro · Indigo, Afro · Terre,
+  Afro · Forêt — plus la palette personnalisée. Les anciennes palettes
+  enregistrées restent appliquées. Motifs et couleurs du logo réglables ;
+  affichage **Grand écran / TV** agrandissant ensemble textes, contrôles et
+  icônes.
+- **Logo et repères visuels** : marque P+ plus sobre et animée discrètement,
+  logo du profil repris dans la barre latérale et les rapports PDF,
+  Planification et Charges fixes distingués par icône et couleur.
 - **Navigation au choix** : barre du haut, sidebar compacte ou repliable. Cinq
   entrées principales : Accueil, Journal, Planification, Comptes, Plus.
 - **Planification sans doublon** : Manuel, Automatique ou Notification
@@ -41,16 +57,18 @@ Version actuelle : **0.2.3**.
 
 | Plateforme | Fichier |
 | --- | --- |
-| Windows | `Prinvesta-Setup-0.2.3.exe` ou `Prinvesta-0.2.3-x64.msix` |
-| macOS | `Prinvesta-0.2.3-macos-arm64.dmg` |
-| Linux | `Prinvesta-0.2.3-linux-x64.tar.gz` |
-| Android | `Prinvesta-0.2.3.apk` |
+| Windows | `Prinvesta-Setup-0.2.4.exe` ou `Prinvesta-0.2.4-x64.msix` |
+| macOS | `Prinvesta-0.2.4-macos-*.dmg` (universel, arm64 ou x64 selon la détection du runner) |
+| Linux | `Prinvesta-0.2.4-linux-x64.tar.gz` |
+| Android | `Prinvesta-0.2.4.apk` |
 
 Les boutons de la [page officielle](https://princegedeon.github.io/prinvesta/)
-pointent automatiquement vers la dernière release GitHub. Les paquets actuels
-utilisent encore des signatures de test, ad hoc ou de débogage : ce ne sont pas
-des signatures de distribution fiables. Les détails de signature, MSIX,
-Microsoft Store et macOS sont dans
+pointent automatiquement vers la dernière release GitHub. Le runner tente une
+signature de distribution lorsque les secrets du dépôt sont configurés
+(certificat Windows, Developer ID + notarisation macOS, keystore Android) ;
+sinon il retombe sur un certificat de test Windows, une signature ad hoc macOS
+et la clé de débogage Android. Les détails, noms des secrets, MSIX, Microsoft
+Store et installation macOS sont dans
 [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 Prinvesta est un outil de suivi et de trésorerie. Pour une entreprise, il ne
@@ -74,14 +92,14 @@ flutter build apk --release
 flutter build linux --release
 flutter build macos --release
 
-./tool/package_windows.ps1 -Version 0.2.3
-bash tool/package_linux.sh 0.2.3
-bash tool/package_macos.sh 0.2.3
+./tool/package_windows.ps1 -Version 0.2.4
+bash tool/package_linux.sh 0.2.4
+bash tool/package_macos.sh 0.2.4
 ```
 
 La CI GitHub Actions construit Windows, Linux, macOS et Android, puis publie
 les paquets dans une release sur un tag `v*`. Le tag doit correspondre à la
-version de `pubspec.yaml` (par exemple `v0.2.3` pour `0.2.3+4`).
+version de `pubspec.yaml` (par exemple `v0.2.4` pour `0.2.4+5`).
 
 ## Auteur
 

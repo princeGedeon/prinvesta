@@ -58,9 +58,12 @@ class MoreView extends ConsumerWidget {
         .toList();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900
+        final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+        final columns = constraints.maxWidth >= 1080
+            ? 5
+            : constraints.maxWidth >= 820
             ? 4
-            : constraints.maxWidth >= 560
+            : constraints.maxWidth >= 520
             ? 3
             : 2;
         return SingleChildScrollView(
@@ -89,33 +92,35 @@ class MoreView extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              GridView.count(
-                crossAxisCount: columns,
+              const SizedBox(height: 16),
+              GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.15,
-                children: [
-                  for (final item in items)
-                    _MoreTile(
-                      label: business
-                          ? switch (item.path) {
-                              '/commitments/debt' => 'Dettes et emprunts',
-                              '/commitments/loan' =>
-                                'Avances et prêts accordés',
-                              '/commitments/savingsGoal' =>
-                                'Réserves et projets',
-                              '/commitments/fixedCharge' =>
-                                'Charges récurrentes',
-                              _ => item.label,
-                            }
-                          : item.label,
-                      icon: item.icon,
-                      onTap: () => context.go(item.path),
-                    ),
-                ],
+                itemCount: items.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: (88 * scale).clamp(88, 132),
+                ),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final visual = destinationVisual(item.path, item.icon);
+                  return _MoreTile(
+                    label: business
+                        ? switch (item.path) {
+                            '/commitments/debt' => 'Dettes et emprunts',
+                            '/commitments/loan' => 'Avances et prêts accordés',
+                            '/commitments/savingsGoal' => 'Réserves et projets',
+                            '/commitments/fixedCharge' => 'Charges récurrentes',
+                            _ => item.label,
+                          }
+                        : item.label,
+                    icon: visual.icon,
+                    color: visual.color,
+                    onTap: () => context.go(item.path),
+                  );
+                },
               ),
               const SizedBox(height: 22),
               const Text(
@@ -134,39 +139,46 @@ class _MoreTile extends StatelessWidget {
   const _MoreTile({
     required this.label,
     required this.icon,
+    required this.color,
     required this.onTap,
   });
   final String label;
   final IconData icon;
+  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.appColors;
     return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: color.withValues(alpha: .20)),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [color.withValues(alpha: .09), palette.surface],
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: .12),
+                  color: color.withValues(alpha: .15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: scheme.primary, size: 21),
+                child: Icon(icon, color: color, size: 20),
               ),
               Text(
                 label,
@@ -174,7 +186,8 @@ class _MoreTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontSize: 12.5,
+                  height: 1.15,
                 ),
               ),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../controllers/import_export_controller.dart';
 import '../../controllers/session_controller.dart';
@@ -59,49 +60,47 @@ class _DataSafetySettingsState extends ConsumerState<DataSafetySettings> {
   }
 
   @override
-  Widget build(BuildContext context) => Surface(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Sauvegarde et remise à zéro',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'La remise à zéro concerne uniquement le profil ouvert. Deux étapes, une case à cocher et une confirmation écrite sont obligatoires. Aucun paiement bancaire n’est annulé.',
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => context.go('/import-export'),
-              icon: const Icon(Icons.save_alt),
-              label: const Text('Exporter une sauvegarde'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _reset,
-              icon: const Icon(Icons.restart_alt),
-              label: Text(
-                _busy ? 'Vérification…' : 'Remettre le profil à zéro',
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    return SectionCard(
+      title: 'Sauvegarde et remise à zéro',
+      subtitle: 'Export complet ou nouveau départ pour ce profil.',
+      icon: Icons.backup_outlined,
+      accent: const Color(0xFFB91C1C),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => context.go('/import-export'),
+                icon: const Icon(Icons.save_alt, size: 18),
+                label: const Text('Exporter une sauvegarde'),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _reset,
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: Text(
+                  _busy ? 'Vérification…' : 'Remettre le profil à zéro',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
               ),
-            ),
-          ],
-        ),
-        if (_backupPath != null) ...[
-          const SizedBox(height: 12),
-          const Text('Sauvegarde avant remise à zéro :'),
-          SelectableText(_backupPath!),
-          const Text(
-            'Conservez le mot de passe actuel du profil pour restaurer cette sauvegarde.',
+            ],
           ),
+          if (_backupPath != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Sauvegarde avant remise à zéro :',
+              style: TextStyle(fontSize: 12, color: palette.muted),
+            ),
+            SelectableText(_backupPath!),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

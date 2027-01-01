@@ -1,15 +1,34 @@
 # Guide d’utilisation
 
-## Nouveautés de la version 0.2.3
+## Nouveautés de la version 0.2.4
 
-- profils **Personnel** et **Entreprise** uniquement, avec des catégories adaptées ;
-- identité et **logo** du profil, repris dans les rapports PDF ;
-- **pièces et justificatifs** joints au journal, aux fiches et aux planifications ;
-- exports **PDF, Excel et CSV** avec période et devise au choix, sans instantané caché ;
-- affichage **Grand écran / TV** qui agrandit ensemble textes, boutons et icônes ;
-- thème **Pro** par défaut (les palettes Afro et personnalisées restent disponibles) ;
-- aide contextuelle avec exemples pour le budget, les comptes, le journal et les
-  engagements.
+- **guide d’accueil** au premier lancement, en quatre écrans courts, ignorable
+  avec « Passer » ;
+- **Paramètres en blocs colorés** distincts, avec un léger effet au survol et
+  des résumés plus courts ;
+- **quatre palettes travaillées clair/sombre** — Pro, Afro · Indigo,
+  Afro · Terre, Afro · Forêt — plus la palette personnalisée ; le thème Pro
+  clair devient papier pierre, ardoise et cuivre, moins blanc et moins bleu ;
+- **infobulles courtes et colorées** : une phrase essentielle seulement, et un
+  panneau d’aide aux sections colorées ;
+- **catégories personnalisables** dans chaque profil, Personnel comme
+  Entreprise : nom, fonction, rubrique, icône et couleur ;
+- **logo et marque raffinés** : marque P+ plus sobre avec animation discrète,
+  logo du profil un peu plus visible dans la barre latérale et les rapports ;
+- distinction visuelle renforcée entre **Planification** et **Charges fixes**
+  dans « Plus » ;
+- signatures automatisées côté runner lorsque les secrets sont fournis, paquet
+  macOS avec détection d’architecture et script d’installation
+  **Installer Prinvesta.command** (voir [INSTALLATION.md](INSTALLATION.md)).
+
+## Guide d’accueil au premier lancement
+
+Au tout premier démarrage, Prinvesta affiche un guide en quatre écrans : bienvenue,
+saisie du réel (comptes et journal), différence entre budget, planification et
+charges fixes, puis protection et partage (pièces, rapports, sauvegarde
+`.prinvesta`). Utilisez **Suivant** pour avancer, **Commencer** pour terminer ou
+**Passer** pour aller directement à l’application. Le guide n’est plus affiché
+ensuite ; rétablir l’apparence ne le réactive pas.
 
 ## Choisir Personnel ou Entreprise
 
@@ -40,20 +59,21 @@ déclarations fiscales.
 
 ### Passer d’un contexte à l’autre
 
-Dans **Paramètres → Identité et usage du profil → Modifier l’identité / le
-contexte**, vous pouvez préciser le nom, l’identifiant légal ou fiscal et les
-coordonnées. Un changement de contexte demande une confirmation : les
-catégories du contexte précédent sont archivées, pas supprimées. Les
-opérations, comptes, dettes, projets, pièces et l’historique restent intacts.
-Vérifiez ensuite les catégories et les règles de dons.
+Dans **Paramètres → Identité du profil → Identité / contexte**, vous pouvez
+préciser l’usage, le nom, l’identifiant légal ou fiscal et les coordonnées. Un
+changement de contexte demande une confirmation : les catégories du contexte
+précédent sont archivées, pas supprimées. Les opérations, comptes, dettes,
+projets, pièces et l’historique restent intacts. Vérifiez ensuite les
+catégories et les règles de dons ; le contexte Entreprise applique un taux de
+dons à 0 % par défaut.
 
 ### Identité et logo
 
-**Paramètres → Identité et usage du profil → Importer mon logo** accepte une
-image PNG ou JPEG de 2 Mo maximum. Le logo est redimensionné et stocké dans le
-profil chiffré. Il apparaît dans la barre latérale et dans l’en-tête des
-rapports PDF lorsque l’option est cochée. Le retrait du logo demande une
-confirmation et ne modifie pas les fichiers déjà exportés.
+**Paramètres → Identité du profil → Importer un logo** accepte une image PNG ou
+JPEG de 2 Mo maximum. Le logo est redimensionné et stocké dans le profil
+chiffré. Il apparaît dans la barre latérale et dans l’en-tête des rapports PDF
+lorsque l’option est cochée. Le retrait du logo demande une confirmation et ne
+modifie pas les fichiers déjà exportés.
 
 ## Comprendre : budget, compte, journal, planification
 
@@ -71,16 +91,19 @@ n’est pas le solde bancaire. Chaque mois conserve ses propres budgets.
 
 ### Aide intégrée
 
-Les explications détaillées et les exemples sont accessibles dans
-l’application :
+Les explications et les exemples sont accessibles dans l’application :
 
 - bouton **?** en haut de l’interface ;
 - **clic droit** sur une entrée de menu (ordinateur) ;
 - **appui long** sur une entrée de menu (tactile et ordinateur) ;
 - survol prolongé (15 secondes) d’une entrée de menu pour afficher l’infobulle.
 
-Le panneau d’aide permet de comparer Budget, Comptes, Journal, Planification,
-Charges fixes, Dettes, Prêts, Épargne, Pièces et Exports.
+Les infobulles sont volontairement courtes : elles affichent le nom de l’entrée
+et une phrase essentielle, dans une bulle colorée selon la rubrique. Le panneau
+d’aide complet, ouvert par **?**, classe le titre, l’exemple concret, la
+confusion à éviter et les étapes dans des blocs colorés distincts. Il permet de
+comparer Budget, Comptes, Journal, Planification, Charges fixes, Dettes, Prêts,
+Épargne, Pièces et Exports.
 
 ## Pièces et justificatifs
 
@@ -147,18 +170,52 @@ XLSX complets contenant un instantané restent reconnus à l’import. Les rappo
 PDF, Excel et CSV sont en clair : conservez-les dans un dossier privé. Les
 feuilles Excel ne servent pas à synchroniser deux appareils.
 
+## Catégories personnalisables
+
+Dans **Paramètres → Catégories personnelles** ou **Catégories de l’entreprise**,
+chaque catégorie du profil ouvert peut être modifiée : nom, fonction / type,
+rubrique, icône et couleur. La recherche filtre par nom ou rubrique ; les
+catégories archivées restent consultables dans leur section repliable.
+
+- Les propositions de rubriques et les icônes s’adaptent au contexte
+  **Personnel** ou **Entreprise**.
+- Pour une catégorie déjà utilisée par des opérations, le type financier reste
+  verrouillé afin de ne pas fausser l’historique ; le nom, la rubrique, l’icône
+  et la couleur restent modifiables.
+- L’archivage demande une confirmation et conserve les opérations liées. Une
+  catégorie personnalisée suit ensuite le profil dans ses couleurs et ses
+  exports.
+- La couleur choisie sert aussi de repère dans les listes du journal, des
+  budgets et des rapports.
+
+## Réglages en blocs colorés
+
+La page **Paramètres** regroupe les réglages en cartes distinctes : Identité du
+profil, Apparence, Dîme et dons, Rappels privés, Devises et taux, Répartition
+et alertes, Sécurité et session, Sauvegarde et remise à zéro, puis Catégories.
+Chaque carte a son icône, sa couleur, un résumé court et un léger effet de
+relief au survol. Sur un écran large, les cartes s’organisent en deux colonnes
+pour éviter une longue liste touffue.
+
 ## Apparence et affichage
 
 Dans **Paramètres → Apparence → Personnaliser l’apparence** :
 
 - choisissez Système, Clair ou Sombre ;
-- le thème **Pro** (ardoise, bleu discret, fond gris doux) est le choix par
-  défaut des nouvelles préférences ;
-- essayez les cinq palettes Afro : Indigo, Terre, Forêt, Savane et Océan ;
-- Tech, Déo et Personnalisé restent disponibles ;
-- Personnalisé permet de modifier la couleur principale, la couleur secondaire
-  et le fond. Le logo utilise les deux premières couleurs ;
+- choisissez parmi **quatre palettes travaillées clair/sombre** :
+  - **Pro** : papier pierre, ardoise et cuivre, choix par défaut des nouvelles
+    préférences ;
+  - **Afro · Indigo** : indigo profond, or et lin naturel ;
+  - **Afro · Terre** : terre cuite, argile et vert sauge ;
+  - **Afro · Forêt** : vert profond, or doux et sauge ;
+- **Personnalisé** reste disponible pour modifier la couleur principale, la
+  couleur secondaire et le fond. Le logo utilise les deux premières couleurs ;
+- chaque aperçu montre côte à côte le rendu clair et le rendu sombre ;
 - les changements sont appliqués immédiatement et enregistrés sur l’appareil.
+
+Les palettes plus anciennes (Afro · Savane, Afro · Océan, Tech, Déo) ne sont
+plus affichées dans le sélecteur réduit, mais une préférence déjà enregistrée
+avec l’une d’elles reste appliquée et lisible au démarrage.
 
 La section **Motifs et ambiance** propose Sans motif (par défaut), Tissage,
 Végétal, Géométrique, Cœurs, Carrés et Rectangles. L’intensité est réglable ; le

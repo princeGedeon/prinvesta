@@ -39,7 +39,11 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
   Future<void> setMotifIntensity(double intensity) =>
       _update((value) => value.copyWith(motifIntensity: intensity));
 
-  Future<void> resetAppearance() => _update((_) => const AppPreferences());
+  Future<void> completeOnboarding() =>
+      _update((value) => value.copyWith(onboardingSeen: true));
+
+  Future<void> resetAppearance() =>
+      _update((value) => AppPreferences(onboardingSeen: value.onboardingSeen));
 
   Future<void> setCustomPalette({int? primary, int? accent, int? background}) =>
       _update(

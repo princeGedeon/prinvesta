@@ -42,6 +42,9 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+      WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -160,6 +163,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -186,6 +194,26 @@ jobs:
           test -n "$version"
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Configure Android release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            test -n "${ANDROID_KEYSTORE_PASSWORD:-}"
+            test -n "${ANDROID_KEY_ALIAS:-}"
+            test -n "${ANDROID_KEY_PASSWORD:-}"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/prinvesta-release.jks
+            {
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "storeFile=$GITHUB_WORKSPACE/android/app/prinvesta-release.jks"
+            } > android/key.properties
+            echo "Signature Android : keystore de release fournie par les secrets."
+          else
+            echo "::notice::Aucun secret Android fourni : APK signé avec la clé de débogage Flutter (tests uniquement)."
+          fi
+
       - name: Build release APK
         run: flutter build apk --release
 
@@ -210,6 +238,15 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 50
+    outputs:
+      arch: ${{ steps.mac_arch.outputs.value }}
+    env:
+      MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD || 'prinvesta-ci-keychain' }}
+      MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -231,12 +268,55 @@ jobs:
           test -n "$version"
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Configure macOS Developer ID signing
+        if: env.MACOS_CERTIFICATE_P12 != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${MACOS_CERTIFICATE_PASSWORD:-}"
+          printf '%s' "$MACOS_CERTIFICATE_P12" | openssl base64 -d -A > "$RUNNER_TEMP/prinvesta-cert.p12"
+          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
+          security import "$RUNNER_TEMP/prinvesta-cert.p12" -k build.keychain \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$MACOS_KEYCHAIN_PASSWORD" build.keychain
+          identity="$(security find-identity -v -p codesigning build.keychain \
+            | sed -nE 's/.*"([^"]*Developer ID Application[^"]*)".*/\1/p' | head -n 1)"
+          if [[ -z "$identity" ]]; then
+            echo "::error::Aucun certificat « Developer ID Application » trouvé dans le P12."
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "Signature macOS configurée : $identity"
+          rm -f "$RUNNER_TEMP/prinvesta-cert.p12"
+
       - name: Build macOS release
         run: flutter build macos --release
 
       - name: Package macOS app and DMG
         shell: bash
         run: bash tool/package_macos.sh '${{ steps.version.outputs.value }}'
+
+      - name: Verify macOS architectures and signature
+        id: mac_arch
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="build/macos/Build/Products/Release/Prinvesta.app"
+          archs="$(lipo -archs "$app/Contents/MacOS/Prinvesta")"
+          echo "Architectures : $archs"
+          if [[ "$archs" == *"arm64"* && "$archs" == *"x86_64"* ]]; then
+            label="Apple Silicon + Intel (universel)"
+          elif [[ "$archs" == *"arm64"* ]]; then
+            label="Apple Silicon"
+          else
+            label="Intel x64"
+          fi
+          echo "value=$label" >> "$GITHUB_OUTPUT"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements :- "$app" 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
@@ -272,31 +352,26 @@ jobs:
         run: |
           set -euo pipefail
           cat > release-notes.md <<'EOF'
-          ## Prinvesta
+          ## Prinvesta 0.2.4
 
-          Builds Windows et Linux vérifiés.
+          Builds Windows et Linux vérifiés par le runner.
 
-          Personnalisation : cinq palettes afro, motifs réglables, logo aux
-          couleurs du thème, sidebar responsive et formulaires agrandis.
+          Nouveautés : catégories personnalisables par profil (Personnel et
+          Entreprise), icônes et couleurs au choix, distinction claire entre
+          Planification et Charges fixes, logos plus sobres et signature
+          automatisée lorsque les secrets du dépôt sont configurés.
 
           Téléchargements : https://princegedeon.github.io/prinvesta/
 
           - Windows : installateur Inno Setup + paquet MSIX, signés avec un
-            certificat de test auto-signé au nom de « Prince Gedeon GUEDJE ».
-            Installez `Prinvesta-Release-Test.cer` pour faire confiance à
-            l'éditeur sur votre machine.
+            certificat éditeur ou, à défaut, un certificat de test auto-signé
+            au nom de « Prince Gedeon GUEDJE ».
           - Linux : archive `.tar.gz` x64 du bundle Flutter, non signée.
             Décompressez puis lancez `./Prinvesta/Prinvesta` (GTK 3 et
             libsecret requis).
-          - macOS : archive `.zip` et image `.dmg` ajoutées par le job
-            d'assemblage, signées ad hoc (non notariées).
 
-          Pour une diffusion publique, utilisez un certificat de signature de
-          code délivré par une autorité reconnue pour Windows, une signature
-          Developer ID + notarisation pour macOS, et signez l'archive Linux
-          avec votre propre clé.
-
-          L'APK Android est publié dans un second temps par le job d'assemblage.
+          Les builds macOS et Android sont ajoutées par le job d'assemblage
+          suivant, avec les mêmes règles de signature automatique.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-files/* --clobber
@@ -332,6 +407,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           ANDROID_RESULT: ${{ needs.android.result }}
           MACOS_RESULT: ${{ needs.macos.result }}
+          MACOS_ARCH: ${{ needs.macos.outputs.arch }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -340,31 +416,45 @@ jobs:
             gh release upload "$TAG" "${files[@]}" --clobber
           fi
           cat > release-notes.md <<EOF
-          ## Prinvesta
+          ## Prinvesta $TAG
 
-          Builds portables générés par GitHub Actions.
+          Builds générés automatiquement par GitHub Actions.
 
-          Personnalisation : cinq palettes afro, motifs réglables, logo aux
-          couleurs du thème, sidebar responsive et formulaires agrandis.
+          Nouveautés 0.2.4 :
+          - guide d’accueil au premier lancement, en quatre écrans courts ;
+          - paramètres réorganisés en blocs colorés avec résumés concis ;
+          - quatre palettes clair/sombre retravaillées (Pro, Afro · Indigo,
+            Afro · Terre, Afro · Forêt) plus Personnalisé ; le thème Pro clair
+            devient papier pierre, ardoise et cuivre ;
+          - infobulles courtes et colorées, panneau d’aide en sections colorées ;
+          - catégories personnalisables (fonction, rubrique, icône et couleur)
+            pour le profil Personnel comme pour le profil Entreprise ;
+          - logos et repères visuels plus sobres, avec Planification et
+            Charges fixes clairement distingués dans « Plus » ;
+          - logo animé discret et aides visuelles conservées ;
+          - pipeline de signature automatisé par le runner.
 
           Téléchargements : https://princegedeon.github.io/prinvesta/
 
-          - Windows : installateur Inno Setup et MSIX, signés avec un certificat
-            de test auto-signé au nom de « Prince Gedeon GUEDJE ».
-            Installez \`Prinvesta-Release-Test.cer\` pour faire confiance à
-            l'éditeur sur votre machine.
+          - Windows : installateur Inno Setup et MSIX. Certificat éditeur si
+            les secrets de signature sont configurés, sinon certificat de test
+            auto-signé « CN=Prince Gedeon GUEDJE » (\`Prinvesta-Release-Test.cer\`).
           - Linux : archive \`.tar.gz\` x64 non signée, à décompresser puis lancer
             avec \`./Prinvesta/Prinvesta\`.
-          - macOS : archive \`.zip\` et image \`.dmg\` arm64 pour Apple Silicon,
-            signées ad hoc. Une diffusion publique nécessite
-            une signature Developer ID et une notarisation Apple.
-          - Android : APK release signé avec la clé de débogage Flutter, prévu
-            pour l'installation personnelle et les tests, pas pour le Play Store.
+          - macOS : archive \`.zip\` et image \`.dmg\` (${MACOS_ARCH:-architecture détectée}).
+            Signature Developer ID + notarisation Apple si les secrets sont
+            présents ; sinon signature ad hoc et script « Installer Prinvesta.command ».
+          - Android : APK release signé avec la keystore de release si les
+            secrets Android sont présents, sinon clé de débogage Flutter
+            (installation personnelle et tests uniquement).
           - Résultat du job Android : ${ANDROID_RESULT}.
           - Résultat du job macOS : ${MACOS_RESULT}.
 
-          Pour une diffusion publique, remplacez le certificat de test Windows
-          par un certificat de signature de code délivré par une autorité
-          reconnue, et configurez une keystore Android de release.
+          La signature automatique utilise les secrets du dépôt :
+          WINDOWS_PFX_BASE64 / WINDOWS_PFX_PASSWORD,
+          MACOS_CERTIFICATE_P12 / MACOS_CERTIFICATE_PASSWORD /
+          MACOS_TEAM_ID / MACOS_NOTARY_APPLE_ID / MACOS_NOTARY_PASSWORD,
+          ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+          ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD.
           EOF
           gh release edit "$TAG" --notes-file release-notes.md

@@ -49,3 +49,8 @@ app.*.map.json
 
 # Distribution artifacts built locally or by CI
 /dist/
+
+# Secrets de signature Android générés uniquement par le runner
+/android/key.properties
+/android/app/*.jks
+/android/app/*.keystore

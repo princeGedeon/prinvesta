@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../app/app_theme.dart';
 import '../../controllers/app_preferences_controller.dart';
@@ -12,10 +11,12 @@ import '../../controllers/reminder_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../models/app_preferences.dart';
 import '../../models/finance_data.dart';
+import '../widgets/category_visuals.dart';
 import '../widgets/page_widgets.dart';
+import '../widgets/prinvesta_logo.dart';
 import '../widgets/record_editor.dart';
-import '../widgets/sensitive_action_dialog.dart';
 import 'appearance_dialog.dart';
+import 'category_editor.dart';
 import 'data_safety_settings.dart';
 import 'organization_settings.dart';
 
@@ -29,98 +30,38 @@ class SettingsView extends ConsumerWidget {
           ref.watch(appPreferencesProvider).value ?? const AppPreferences();
       return PageContent(
         children: [
-          const PageHeading(
-            'Paramètres',
-            'Vos règles financières, vos rappels et votre référentiel de catégories.',
-          ),
-          OrganizationSettings(data: data),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Apparence',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Mode : ${switch (preferences.themeMode) {
-                    ThemeMode.system => 'Système',
-                    ThemeMode.light => 'Clair',
-                    ThemeMode.dark => 'Sombre',
-                  }} · Palette : ${preferences.themePreset.label}',
-                ),
-                Text(
-                  'Navigation : ${preferences.navigationLayout.label} · ${preferences.simpleMode ? 'Mode simple' : 'Mode avancé'}',
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => showAppearanceDialog(context),
-                  child: const Text('Personnaliser l’apparence'),
-                ),
-              ],
-            ),
-          ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Dîme et dons',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Taux actuel : ${(settings.rateAt(DateTime.now()) / 100).toStringAsFixed(2)} % · Rappel le ${settings.reminderDay} du mois',
-                ),
-                Text(
-                  settings.carryDonations
-                      ? 'Les restes et avances sont reportés.'
-                      : 'Les dons sont calculés séparément chaque mois.',
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => _donationRules(context, ref, data),
-                  child: const Text('Modifier la règle de dons'),
-                ),
-              ],
-            ),
-          ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Rappels privés',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  settings.notificationsEnabled
-                      ? 'Notifications système activées'
-                      : 'Notifications système désactivées',
-                ),
-                Text(
-                  'Heure préférée : ${settings.reminderHour.toString().padLeft(2, '0')}:00 · Préavis : ${settings.leadDays} jour(s)',
-                ),
-                Text(
-                  'Planification par défaut : ${settings.planningDefaultMode.label} · Son : ${settings.notificationSound ? 'activé' : 'coupé'}',
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => _reminders(context, ref, data),
-                      child: const Text('Configurer les rappels'),
+          _SettingsHero(data: data, preferences: preferences),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final twoColumns = constraints.maxWidth >= 980;
+              const gap = 18.0;
+              final width = twoColumns
+                  ? (constraints.maxWidth - gap) / 2
+                  : constraints.maxWidth;
+              Widget cell(Widget child) => SizedBox(width: width, child: child);
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  cell(OrganizationSettings(data: data)),
+                  cell(
+                    _AppearanceCard(
+                      preferences: preferences,
+                      onEdit: () => showAppearanceDialog(context),
                     ),
-                    OutlinedButton(
-                      onPressed: () => _planningSettings(context, ref, data),
-                      child: const Text('Planification et son'),
+                  ),
+                  cell(
+                    _DonationCard(
+                      settings: settings,
+                      onEdit: () => _donationRules(context, ref, data),
                     ),
-                    TextButton(
-                      onPressed: () => perform(context, () async {
+                  ),
+                  cell(
+                    _RemindersCard(
+                      settings: settings,
+                      onEdit: () => _reminders(context, ref, data),
+                      onPlanning: () => _planningSettings(context, ref, data),
+                      onTest: () => perform(context, () async {
                         final granted = await ref
                             .read(notificationServiceProvider)
                             .requestPermission();
@@ -136,167 +77,74 @@ class SettingsView extends ConsumerWidget {
                               vibration: settings.notificationVibration,
                             );
                       }, success: 'Notification de test demandée au système.'),
-                      child: const Text('Tester une notification'),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Android peut retarder les rappels selon ses réglages de batterie. macOS utilise les notifications système. Windows et Linux affichent les échéances dans l’application et le centre de rappels.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Devises et taux de change',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'La devise principale est ${settings.defaultCurrency.label}. Elle est utilisée pour les totaux du tableau de bord et les nouveaux comptes. Chaque compte existant garde sa propre devise ; les montants sont convertis avec les taux ci-dessous.',
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '1 EUR = ${settings.eurRate.toStringAsFixed(3)} FCFA · 1 USD = ${settings.usdRate.toStringAsFixed(3)} FCFA',
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => _currency(context, ref, data),
-                      child: Text(
-                        'Changer la devise principale (${settings.defaultCurrency.code})',
-                      ),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => _rates(context, ref, data),
-                      child: const Text('Ajuster les taux de change'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Répartition et alertes',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Besoins ${settings.needsPercent} % · Envies ${settings.wantsPercent} % · Épargne ${settings.savingsPercent} % · Dons ${settings.donationsPercent} %',
-                ),
-                Text('Alerte d’enveloppe à ${settings.alertPercent} %'),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => showRecordEditor(
-                    context,
-                    title: 'Répartition de référence',
-                    description: 'Les pourcentages doivent totaliser 100. Ils servent de repères, pas de paiements automatiques.',
-                    fields: [
-                      EditorField(
-                        'needsPercent',
-                        'Besoins (%)',
-                        kind: FieldKind.integer,
-                        initial: settings.needsPercent,
-                      ),
-                      EditorField(
-                        'wantsPercent',
-                        'Envies (%)',
-                        kind: FieldKind.integer,
-                        initial: settings.wantsPercent,
-                      ),
-                      EditorField(
-                        'savingsPercent',
-                        'Épargne (%)',
-                        kind: FieldKind.integer,
-                        initial: settings.savingsPercent,
-                      ),
-                      EditorField(
-                        'donationsPercent',
-                        'Dons (%)',
-                        kind: FieldKind.integer,
-                        initial: settings.donationsPercent,
-                      ),
-                      EditorField(
-                        'alertPercent',
-                        'Alerte d’enveloppe (%)',
-                        kind: FieldKind.integer,
-                        initial: settings.alertPercent,
-                      ),
-                    ],
-                    onSave: (v) => ref
-                        .read(financeControllerProvider.notifier)
-                        .saveSettings(
-                          SettingsModel.fromJson({...settings.toJson(), ...v}),
-                        ),
                   ),
-                  child: const Text('Ajuster les pourcentages'),
-                ),
-              ],
-            ),
-          ),
-          Surface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Catégories',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                  cell(
+                    _CurrencyCard(
+                      settings: settings,
+                      onCurrency: () => _currency(context, ref, data),
+                      onRates: () => _rates(context, ref, data),
                     ),
-                    TextButton.icon(
-                      onPressed: () => _category(context, ref),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Ajouter'),
-                    ),
-                  ],
-                ),
-                const Text(
-                  'Renommer une catégorie ne casse pas les opérations liées. Le type d’une catégorie utilisée reste fixe.',
-                  style: TextStyle(color: AppColors.muted),
-                ),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text(
-                    '${data.categories.length} catégories disponibles',
                   ),
-                  children: [
-                    for (final category in data.categories)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(category.name),
-                        subtitle: Text(
-                          '${category.type.label} · ${category.group.label}${category.archived ? ' · Archivée' : ''}${category.titheEligible ? ' · Éligible dîme' : ''}',
-                        ),
-                        trailing: const Icon(Icons.edit_outlined, size: 18),
-                        onTap: () =>
-                            _category(context, ref, existing: category),
+                  cell(
+                    _AllocationCard(
+                      settings: settings,
+                      onEdit: () => showRecordEditor(
+                        context,
+                        title: 'Répartition de référence',
+                        description: 'Les pourcentages doivent totaliser 100. Ils servent de repères, pas de paiements automatiques.',
+                        fields: [
+                          EditorField(
+                            'needsPercent',
+                            'Besoins (%)',
+                            kind: FieldKind.integer,
+                            initial: settings.needsPercent,
+                          ),
+                          EditorField(
+                            'wantsPercent',
+                            'Envies (%)',
+                            kind: FieldKind.integer,
+                            initial: settings.wantsPercent,
+                          ),
+                          EditorField(
+                            'savingsPercent',
+                            'Épargne (%)',
+                            kind: FieldKind.integer,
+                            initial: settings.savingsPercent,
+                          ),
+                          EditorField(
+                            'donationsPercent',
+                            'Dons (%)',
+                            kind: FieldKind.integer,
+                            initial: settings.donationsPercent,
+                          ),
+                          EditorField(
+                            'alertPercent',
+                            'Alerte d’enveloppe (%)',
+                            kind: FieldKind.integer,
+                            initial: settings.alertPercent,
+                          ),
+                        ],
+                        onSave: (v) => ref
+                            .read(financeControllerProvider.notifier)
+                            .saveSettings(
+                              SettingsModel.fromJson({
+                                ...settings.toJson(),
+                                ...v,
+                              }),
+                            ),
                       ),
-                  ],
-                ),
-              ],
-            ),
+                    ),
+                  ),
+                  cell(const _SecuritySettings()),
+                  cell(const DataSafetySettings()),
+                ],
+              );
+            },
           ),
-          const _SecuritySettings(),
-          const DataSafetySettings(),
+          _CategorySettings(data: data),
           const InfoBanner(
-            'Les profils ont des bases SQLite distinctes. Le contenu financier est chiffré par AES-256-GCM ; le nom du profil et les identifiants techniques restent visibles. Le chiffrement intégral du fichier SQLite n’est pas utilisé. Les exports XLSX, CSV et PDF sont en clair.',
+            'Les profils ont des bases SQLite distinctes. Le contenu financier est chiffré par AES-256-GCM ; le nom du profil et les identifiants techniques restent visibles. Les exports XLSX, CSV et PDF sont en clair.',
           ),
         ],
       );
@@ -558,97 +406,641 @@ class SettingsView extends ConsumerWidget {
       },
     );
   }
+}
 
-  Future<void> _category(
-    BuildContext context,
-    WidgetRef ref, {
-    CategoryModel? existing,
-  }) {
-    final data = ref.read(financeControllerProvider).requireValue!;
-    final used =
-        existing != null &&
-        data.transactions.any((t) => t.categoryId == existing.id);
-    return showRecordEditor(
-      context,
-      title: existing == null ? 'Nouvelle catégorie' : 'Modifier la catégorie',
-      fields: [
-        EditorField('name', 'Nom de la catégorie', initial: existing?.name),
-        EditorField(
-          'type',
-          'Type',
-          kind: FieldKind.choice,
-          initial: existing?.type.name ?? OperationType.expense.name,
-          choices: {
-            for (final t in OperationType.values.where(
-              (t) => !used || t == existing.type,
-            ))
-              t.name: t.label,
-          },
+class _SettingsHero extends StatelessWidget {
+  const _SettingsHero({required this.data, required this.preferences});
+  final FinanceData data;
+  final AppPreferences preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final business = data.settings.organization.professional;
+    final accent = dark
+        ? Color.lerp(
+            business ? const Color(0xFF0E7490) : const Color(0xFF7C5CC4),
+            Colors.white,
+            .30,
+          )!
+        : business
+        ? const Color(0xFF0E7490)
+        : const Color(0xFF7C5CC4);
+    final modeLabel = switch (preferences.themeMode) {
+      ThemeMode.system => 'Système',
+      ThemeMode.light => 'Clair',
+      ThemeMode.dark => 'Sombre',
+    };
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(accent.withValues(alpha: .16), palette.surface),
+            Color.alphaBlend(
+              palette.secondary.withValues(alpha: .07),
+              palette.surface,
+            ),
+          ],
         ),
-        EditorField(
-          'section',
-          'Rubrique',
-          initial: existing?.section ?? 'Personnel',
-        ),
-        EditorField(
-          'group',
-          'Groupe budgétaire',
-          kind: FieldKind.choice,
-          initial: existing?.group.name ?? BudgetGroup.needs.name,
-          choices: {for (final g in BudgetGroup.values) g.name: g.label},
-        ),
-        EditorField(
-          'essential',
-          'Essentielle par défaut',
-          kind: FieldKind.toggle,
-          initial: existing?.essential ?? true,
-        ),
-        EditorField(
-          'fixed',
-          'Fixe par défaut',
-          kind: FieldKind.toggle,
-          initial: existing?.fixed ?? false,
-        ),
-        EditorField(
-          'eligible',
-          'Revenus éligibles à la dîme par défaut',
-          kind: FieldKind.toggle,
-          initial: existing?.titheEligible ?? false,
-        ),
-        EditorField(
-          'archived',
-          'Archiver (conserver l’historique)',
-          kind: FieldKind.toggle,
-          initial: existing?.archived ?? false,
-        ),
-      ],
-      onSave: (v) async {
-        if (existing != null && !existing.archived && v['archived'] == true) {
-          if (!await confirmSensitiveAction(
-            context,
-            'Archiver cette catégorie ?',
-            'La catégorie ne sera plus proposée pour les nouvelles opérations. L’historique et les écritures existantes sont conservés. Vous pourrez la réactiver dans Paramètres.',
-            phrase: 'ARCHIVER',
-          )) {
-            return;
-          }
-        }
-        await ref
-            .read(financeControllerProvider.notifier)
-            .saveCategory(
-              CategoryModel(
-                id: existing?.id ?? const Uuid().v4(),
-                name: v['name'],
-                type: OperationType.values.byName(v['type']),
-                section: v['section'],
-                group: BudgetGroup.values.byName(v['group']),
-                essential: v['essential'],
-                fixed: v['fixed'],
-                titheEligible: v['eligible'],
-                archived: v['archived'],
+        border: Border.all(color: accent.withValues(alpha: .26)),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 14,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const PrinvestaMark(size: 48, glow: true),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Paramètres',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Vos réglages essentiels, organisés en blocs simples.',
+                  style: TextStyle(color: palette.muted),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _InfoChip(
+                      icon:
+                          data.settings.organization.kind ==
+                              ProfileKind.personal
+                          ? Icons.person_outline
+                          : Icons.business_center_outlined,
+                      label: data.settings.organization.kind.label,
+                      color: accent,
+                    ),
+                    _InfoChip(
+                      icon: Icons.palette_outlined,
+                      label: preferences.themePreset.label,
+                      color: accent,
+                    ),
+                    _InfoChip(
+                      icon: preferences.themeMode == ThemeMode.dark
+                          ? Icons.dark_mode_outlined
+                          : preferences.themeMode == ThemeMode.light
+                          ? Icons.light_mode_outlined
+                          : Icons.brightness_auto_outlined,
+                      label: modeLabel,
+                      color: accent,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.preferences, required this.onEdit});
+  final AppPreferences preferences;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFF6D4AA8);
+    final mode = switch (preferences.themeMode) {
+      ThemeMode.system => 'Système',
+      ThemeMode.light => 'Clair',
+      ThemeMode.dark => 'Sombre',
+    };
+    return SectionCard(
+      title: 'Apparence',
+      subtitle: 'Thème, palette et navigation.',
+      icon: Icons.palette_outlined,
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _InfoChip(
+                icon: Icons.brightness_6_outlined,
+                label: mode,
+                color: accent,
               ),
-            );
-      },
+              _InfoChip(
+                icon: Icons.color_lens_outlined,
+                label: preferences.themePreset.label,
+                color: accent,
+              ),
+              _InfoChip(
+                icon: Icons.view_sidebar_outlined,
+                label: preferences.navigationLayout.label,
+                color: accent,
+              ),
+              _InfoChip(
+                icon: Icons.auto_awesome_outlined,
+                label: preferences.simpleMode ? 'Mode simple' : 'Mode avancé',
+                color: accent,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.tune, size: 18),
+            label: const Text('Personnaliser l’apparence'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DonationCard extends StatelessWidget {
+  const _DonationCard({required this.settings, required this.onEdit});
+  final SettingsModel settings;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFF9333A8);
+    return SectionCard(
+      title: 'Dîme et dons',
+      subtitle: 'Taux, rappel mensuel et report.',
+      icon: Icons.volunteer_activism_outlined,
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            icon: Icons.percent_outlined,
+            label: 'Taux actuel',
+            value:
+                '${(settings.rateAt(DateTime.now()) / 100).toStringAsFixed(2)} %',
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.event_outlined,
+            label: 'Rappel mensuel',
+            value: 'le ${settings.reminderDay}',
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.replay_rounded,
+            label: 'Report des restes',
+            value: settings.carryDonations ? 'Activé' : 'Séparé',
+            color: accent,
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Modifier la règle de dons'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RemindersCard extends StatelessWidget {
+  const _RemindersCard({
+    required this.settings,
+    required this.onEdit,
+    required this.onPlanning,
+    required this.onTest,
+  });
+  final SettingsModel settings;
+  final VoidCallback onEdit, onPlanning, onTest;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFFD9467A);
+    final palette = context.appColors;
+    return SectionCard(
+      title: 'Rappels privés',
+      subtitle: 'Échéances, heure et notification.',
+      icon: Icons.notifications_none_outlined,
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            icon: settings.notificationsEnabled
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            label: 'Notifications système',
+            value: settings.notificationsEnabled ? 'Activées' : 'Désactivées',
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.schedule_outlined,
+            label: 'Heure et préavis',
+            value:
+                '${settings.reminderHour.toString().padLeft(2, '0')}:00 · ${settings.leadDays} j',
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.event_repeat_outlined,
+            label: 'Planification · son',
+            value:
+                '${settings.planningDefaultMode.label} · ${settings.notificationSound ? 'activé' : 'coupé'}',
+            color: accent,
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: onEdit,
+                child: const Text('Configurer'),
+              ),
+              OutlinedButton(
+                onPressed: onPlanning,
+                child: const Text('Planification et son'),
+              ),
+              TextButton(onPressed: onTest, child: const Text('Tester')),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Selon les autorisations du système.',
+            style: TextStyle(fontSize: 11, color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurrencyCard extends StatelessWidget {
+  const _CurrencyCard({
+    required this.settings,
+    required this.onCurrency,
+    required this.onRates,
+  });
+  final SettingsModel settings;
+  final VoidCallback onCurrency, onRates;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFF0E7490);
+    return SectionCard(
+      title: 'Devises et taux',
+      subtitle: 'Devise principale et conversions.',
+      icon: Icons.currency_exchange_outlined,
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            icon: Icons.account_balance_wallet_outlined,
+            label: 'Devise principale',
+            value: settings.defaultCurrency.label,
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.swap_horiz_rounded,
+            label: '1 EUR',
+            value: '${settings.eurRate.toStringAsFixed(3)} FCFA',
+            color: accent,
+          ),
+          _InfoRow(
+            icon: Icons.swap_horiz_rounded,
+            label: '1 USD',
+            value: '${settings.usdRate.toStringAsFixed(3)} FCFA',
+            color: accent,
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: onCurrency,
+                child: Text('Changer (${settings.defaultCurrency.code})'),
+              ),
+              OutlinedButton(
+                onPressed: onRates,
+                child: const Text('Ajuster les taux'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AllocationCard extends StatelessWidget {
+  const _AllocationCard({required this.settings, required this.onEdit});
+  final SettingsModel settings;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFFD97706);
+    return SectionCard(
+      title: 'Répartition et alertes',
+      subtitle: 'Repères indicatifs, sans paiement automatique.',
+      icon: Icons.pie_chart_outline,
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _InfoChip(
+                icon: Icons.home_outlined,
+                label: 'Besoins ${settings.needsPercent} %',
+                color: accent,
+              ),
+              _InfoChip(
+                icon: Icons.celebration_outlined,
+                label: 'Envies ${settings.wantsPercent} %',
+                color: accent,
+              ),
+              _InfoChip(
+                icon: Icons.savings_outlined,
+                label: 'Épargne ${settings.savingsPercent} %',
+                color: accent,
+              ),
+              _InfoChip(
+                icon: Icons.volunteer_activism_outlined,
+                label: 'Dons ${settings.donationsPercent} %',
+                color: accent,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _InfoRow(
+            icon: Icons.warning_amber_rounded,
+            label: 'Alerte d’enveloppe',
+            value: '${settings.alertPercent} %',
+            color: accent,
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Ajuster les pourcentages'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label, this.color});
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = color == null
+        ? palette.primary
+        : dark
+        ? Color.lerp(color!, Colors.white, .34)!
+        : color!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(accent.withValues(alpha: .10), palette.surface),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withValues(alpha: .22)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: accent),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+  final IconData icon;
+  final String label, value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? Color.lerp(color, Colors.white, .34)! : color;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: accent),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: palette.muted),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategorySettings extends ConsumerStatefulWidget {
+  const _CategorySettings({required this.data});
+  final FinanceData data;
+
+  @override
+  ConsumerState<_CategorySettings> createState() => _CategorySettingsState();
+}
+
+class _CategorySettingsState extends ConsumerState<_CategorySettings> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final business = data.settings.organization.professional;
+    final palette = context.appColors;
+    final normalized = _query.trim().toLowerCase();
+    final active =
+        data.categories
+            .where(
+              (c) =>
+                  !c.archived &&
+                  (normalized.isEmpty ||
+                      c.name.toLowerCase().contains(normalized) ||
+                      c.section.toLowerCase().contains(normalized)),
+            )
+            .toList()
+          ..sort((a, b) => a.section.compareTo(b.section));
+    final archived = data.categories
+        .where(
+          (c) =>
+              c.archived &&
+              (normalized.isEmpty ||
+                  c.name.toLowerCase().contains(normalized) ||
+                  c.section.toLowerCase().contains(normalized)),
+        )
+        .toList();
+    Future<void> edit([CategoryModel? existing]) => showCategoryEditor(
+      context,
+      data: data,
+      existing: existing,
+      onSave: (category) =>
+          ref.read(financeControllerProvider.notifier).saveCategory(category),
+    );
+    return SectionCard(
+      title: business
+          ? 'Catégories de l’entreprise'
+          : 'Catégories personnelles',
+      subtitle: 'Nom, fonction, rubrique, icône et couleur s’adaptent au profil ouvert.',
+      icon: Icons.category_outlined,
+      accent: const Color(0xFF3159CE),
+      trailing: FilledButton.icon(
+        onPressed: () => edit(),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Ajouter'),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                labelText: 'Rechercher une catégorie ou rubrique',
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: true,
+            title: Text('${active.length} catégories actives'),
+            children: [
+              for (final category in active)
+                _CategoryRow(category: category, onTap: () => edit(category)),
+              if (active.isEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Aucune catégorie active ne correspond.',
+                    style: TextStyle(color: palette.muted),
+                  ),
+                ),
+            ],
+          ),
+          if (archived.isNotEmpty)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text('${archived.length} catégories archivées'),
+              children: [
+                for (final category in archived)
+                  _CategoryRow(category: category, onTap: () => edit(category)),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.category, required this.onTap});
+  final CategoryModel category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = categoryVisual(category);
+    final palette = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Color.alphaBlend(
+          visual.color.withValues(alpha: .055),
+          palette.surface,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: visual.color.withValues(alpha: .16)),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 2,
+          ),
+          dense: true,
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: visual.color.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(visual.icon, size: 20, color: visual.color),
+          ),
+          title: Text(category.name),
+          subtitle: Text(
+            '${category.type.label} · ${category.section} · ${category.group.label}'
+            '${category.fixed ? ' · Fixe' : ''}'
+            '${category.archived ? ' · Archivée' : ''}'
+            '${category.titheEligible ? ' · Éligible dîme' : ''}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.edit_outlined, size: 18),
+          onTap: onTap,
+        ),
+      ),
     );
   }
 }
@@ -694,20 +1086,15 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionControllerProvider).value;
-    return Surface(
+    final palette = context.appColors;
+    return SectionCard(
+      title: 'Sécurité et session',
+      subtitle: 'Verrouillage, biométrie et stockage local.',
+      icon: Icons.shield_outlined,
+      accent: const Color(0xFF24745E),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Sécurité et session',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Le profil reste chiffré sur cet appareil. La session enregistrée permet de le retrouver après une fermeture, sans recréer de profil.',
-            style: TextStyle(color: AppColors.muted),
-          ),
-          const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: session?.staySignedIn ?? true,
@@ -718,7 +1105,7 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
                       .setStaySignedIn(value),
             title: const Text('Rester connecté sur cet appareil'),
             subtitle: const Text(
-              'À la réouverture, le profil se déverrouille automatiquement. Désactivez cette option pour exiger le mot de passe à chaque lancement et verrouiller après 10 minutes d’inactivité.',
+              'Déverrouille automatiquement à la réouverture. Sinon, mot de passe après 10 min d’inactivité.',
             ),
           ),
           SwitchListTile(
@@ -736,8 +1123,8 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
             ),
             subtitle: Text(
               _biometricAvailable
-                  ? 'Le mot de passe reste toujours disponible en secours.'
-                  : 'Ajoutez une empreinte ou un visage dans les réglages du système, puis revenez ici.',
+                  ? 'Le mot de passe reste disponible en secours.'
+                  : 'Ajoutez une empreinte ou un visage dans les réglages du système.',
             ),
           ),
           FutureBuilder<Directory>(
@@ -748,7 +1135,7 @@ class _SecuritySettingsState extends ConsumerState<_SecuritySettings> {
               title: const Text('Dossier de stockage local'),
               subtitle: Text(
                 snapshot.data?.path ?? 'Chargement du dossier de stockage…',
-                style: const TextStyle(fontSize: 11),
+                style: TextStyle(fontSize: 11, color: palette.muted),
               ),
             ),
           ),

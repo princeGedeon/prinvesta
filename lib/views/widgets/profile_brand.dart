@@ -18,15 +18,15 @@ class ProfileBrand extends ConsumerWidget {
         .organization;
     if (organization == null || organization.logoBase64.isEmpty) {
       return compact
-          ? const Center(child: PrinvestaMark(size: 44))
-          : const PrinvestaLogo(markSize: 48, textSize: 22);
+          ? const Center(child: PrinvestaMark(size: 40))
+          : const PrinvestaLogo(markSize: 42, textSize: 21);
     }
     final image = Image.memory(
       base64Decode(organization.logoBase64),
-      width: compact ? 48 : 64,
-      height: compact ? 48 : 64,
+      width: compact ? 40 : 50,
+      height: compact ? 40 : 50,
       fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => const PrinvestaMark(size: 44),
+      errorBuilder: (_, _, _) => const PrinvestaMark(size: 40),
     );
     return compact
         ? Center(child: image)
@@ -45,8 +45,9 @@ class ProfileBrand extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
+                        height: 1.15,
                       ),
                     ),
                     const Text(

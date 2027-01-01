@@ -77,6 +77,13 @@ icon.save(
     sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
 )
 
+# Icônes macOS.
+macos_icons = ROOT / "macos" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
+for px in (16, 32, 64, 128, 256, 512, 1024):
+    icon.resize((px, px), Image.LANCZOS).save(
+        macos_icons / f"app_icon_{px}.png", optimize=True
+    )
+
 # Icônes Android.
 android_sizes = {
     "mipmap-mdpi": 48,

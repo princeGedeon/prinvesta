@@ -108,6 +108,133 @@ class Surface extends StatelessWidget {
   );
 }
 
+/// Bloc de réglage coloré, avec un léger effet de relief au survol.
+class SectionCard extends StatefulWidget {
+  const SectionCard({
+    required this.title,
+    required this.icon,
+    required this.accent,
+    required this.child,
+    this.subtitle,
+    this.trailing,
+    this.padding = const EdgeInsets.all(20),
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final Color accent;
+  final Widget child;
+  final Widget? trailing;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  State<SectionCard> createState() => _SectionCardState();
+}
+
+class _SectionCardState extends State<SectionCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark
+        ? Color.lerp(widget.accent, Colors.white, .34)!
+        : widget.accent;
+    final tint = accent.withValues(alpha: dark ? .11 : .07);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: palette.surface,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color.alphaBlend(tint, palette.surface), palette.surface],
+          ),
+          border: Border.all(
+            color: Color.alphaBlend(
+              accent.withValues(alpha: _hovered ? .45 : .22),
+              palette.line,
+            ),
+            width: _hovered ? 1.4 : 1,
+          ),
+          boxShadow: [
+            if (_hovered)
+              BoxShadow(
+                color: accent.withValues(alpha: dark ? .20 : .14),
+                blurRadius: 22,
+                offset: const Offset(0, 9),
+              ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: widget.padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(widget.icon, color: accent, size: 21),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if (widget.subtitle != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.subtitle!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.muted,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (widget.trailing != null) ...[
+                      const SizedBox(width: 8),
+                      widget.trailing!,
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                widget.child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState(
     this.title,

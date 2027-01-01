@@ -379,29 +379,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('les cinq palettes afro sont choisissables dans l’interface', (
-    tester,
-  ) async {
-    await _pump(tester);
-    await tester.tap(find.text('Ouvrir l’apparence'));
-    await tester.pumpAndSettle();
-    for (final preset in AppThemePreset.values.where(
-      (p) => p.name.startsWith('afro'),
-    )) {
-      expect(find.text(preset.label), findsOneWidget);
-    }
-    await tester.ensureVisible(find.text('Afro · Forêt'));
-    await tester.tap(find.text('Afro · Forêt'));
-    await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(AppearanceDialog)),
-    );
-    expect(
-      container.read(appPreferencesProvider).requireValue.themePreset,
-      AppThemePreset.afroForet,
-    );
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'quatre palettes travaillées et la palette personnalisée sont proposées',
+    (tester) async {
+      await _pump(tester);
+      await tester.tap(find.text('Ouvrir l’apparence'));
+      await tester.pumpAndSettle();
+      for (final preset in curatedThemePresets) {
+        expect(find.text(preset.label), findsOneWidget);
+      }
+      expect(find.text(AppThemePreset.afroSavane.label), findsNothing);
+      expect(find.text(AppThemePreset.tech.label), findsNothing);
+      await tester.ensureVisible(find.text('Afro · Forêt'));
+      await tester.tap(find.text('Afro · Forêt'));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AppearanceDialog)),
+      );
+      expect(
+        container.read(appPreferencesProvider).requireValue.themePreset,
+        AppThemePreset.afroForet,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('les motifs sont indépendants de la palette et modifiables', (
     tester,

@@ -3,42 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Prinvesta — votre argent, sans le bruit</title>
+    <title>Prinvesta — finances personnelles et d’entreprise, hors cloud</title>
     <meta
       name="description"
-      content="Prinvesta, les finances personnelles privées de Prince Gedeon GUEDJE. Budgets, comptes multi-devises, planification et rappels, sans cloud obligatoire."
+      content="Prinvesta suit vos comptes, budgets, échéances et justificatifs sur votre appareil. Profils Personnel et Entreprise, rapports PDF, Excel et CSV, sans compte en ligne obligatoire."
     />
-    <meta name="theme-color" content="#f1eee6" id="theme-color" />
+    <meta name="theme-color" content="#f4f1e9" id="theme-color" />
     <link rel="icon" type="image/svg+xml" href="./assets/prinvesta-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,85..100,400..700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              bg: 'var(--bg)',
-              surface: 'var(--surface)',
-              ink: 'var(--ink)',
-              muted: 'var(--muted)',
-              line: 'var(--line)',
-              accent: 'var(--accent)',
-              gold: 'var(--gold)',
-              kola: 'var(--kola)',
-            },
-            fontFamily: {
-              display: ['"Bricolage Grotesque"', 'sans-serif'],
-              sans: ['"IBM Plex Sans"', 'sans-serif'],
-            },
-          },
-        },
-      };
-    </script>
     <script>
       (function () {
         const saved = localStorage.getItem('prinvesta-theme') || 'system';
@@ -50,33 +27,35 @@
     </script>
     <style>
       :root {
-        --bg: #f1eee6;
-        --surface: #fbf8f0;
-        --ink: #171512;
-        --muted: #665f52;
-        --line: #d6cdbb;
-        --accent: #144d3e;
-        --gold: #b7822f;
-        --kola: #933b2d;
-        --indigo: #1d3557;
-        --shadow: #d7cbb3;
-        --inverse: #f1eee6;
-        --inverse-muted: #c9c0af;
+        color-scheme: light;
+        --bg: #f4f1e9;
+        --bg-soft: #ebe6db;
+        --surface: #fcfaf5;
+        --ink: #1b2322;
+        --muted: #5f6966;
+        --line: #d8d1c3;
+        --accent: #1f5a4a;
+        --accent-soft: #e2eee8;
+        --gold: #9b6420;
+        --kola: #9a4032;
+        --indigo: #2a4268;
+        --shadow: 27 35 32;
       }
 
       html[data-theme='dark'] {
-        --bg: #11140f;
-        --surface: #181c16;
-        --ink: #f1ecdf;
-        --muted: #aaa392;
-        --line: #353a2f;
-        --accent: #82c8a9;
-        --gold: #e0b05c;
-        --kola: #df8a70;
-        --indigo: #9ab6df;
-        --shadow: #2a2f25;
-        --inverse: #f1ecdf;
-        --inverse-muted: #aaa392;
+        color-scheme: dark;
+        --bg: #111514;
+        --bg-soft: #161b19;
+        --surface: #1b211f;
+        --ink: #f0ede5;
+        --muted: #aab3ae;
+        --line: #313a36;
+        --accent: #8ac8b1;
+        --accent-soft: #1d312a;
+        --gold: #e0b169;
+        --kola: #e18e78;
+        --indigo: #9db7dc;
+        --shadow: 0 0 0;
       }
 
       * {
@@ -85,90 +64,137 @@
 
       html {
         scroll-behavior: smooth;
+        scroll-padding-top: 84px;
       }
 
       body {
-        background-color: var(--bg);
+        margin: 0;
+        background: var(--bg);
         color: var(--ink);
         font-family: 'IBM Plex Sans', sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
         -webkit-font-smoothing: antialiased;
-      }
-
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        opacity: 0.45;
-        background-image: repeating-linear-gradient(
-          90deg,
-          transparent 0 79px,
-          var(--line) 79px 80px
-        );
-        mask-image: linear-gradient(to bottom, black, transparent 85%);
+        text-rendering: optimizeLegibility;
       }
 
       ::selection {
         background: var(--gold);
-        color: #171512;
+        color: #fff;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .wrap {
+        width: min(100% - 36px, 1240px);
+        margin-inline: auto;
       }
 
       .font-display {
         font-family: 'Bricolage Grotesque', sans-serif;
-        font-variation-settings: 'wdth' 88;
+        font-variation-settings: 'wdth' 92;
+        letter-spacing: -0.035em;
       }
 
-      .kente {
-        height: 8px;
-        background: repeating-linear-gradient(
-          90deg,
-          var(--indigo) 0 12px,
-          var(--gold) 12px 24px,
-          var(--accent) 24px 36px,
-          var(--kola) 36px 48px
-        );
+      .focus-ring:focus-visible,
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
       }
 
-      .kente-thin {
-        height: 4px;
-        background: repeating-linear-gradient(
-          90deg,
-          var(--gold) 0 14px,
-          var(--accent) 14px 28px,
-          var(--kola) 28px 42px
-        );
+      /* Header */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(14px);
       }
 
-      .ledger {
-        background: var(--surface);
-        border: 2px solid var(--ink);
-        box-shadow: 10px 10px 0 var(--gold);
+      .header-inner {
+        display: flex;
+        min-height: 68px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
       }
 
-      html[data-theme='dark'] .ledger {
-        box-shadow: 10px 10px 0 var(--accent);
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex: 0 0 auto;
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+      }
+
+      .brand-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+
+      .nav {
+        display: none;
+        align-items: center;
+        gap: 26px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .nav a {
+        transition: color 160ms ease;
+      }
+
+      .nav a:hover {
+        color: var(--ink);
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 0 0 auto;
       }
 
       .theme-switch {
         display: inline-flex;
+        padding: 2px;
         border: 1px solid var(--line);
+        border-radius: 10px;
         background: var(--surface);
       }
 
       .theme-switch button {
         display: grid;
-        width: 34px;
-        height: 32px;
+        width: 32px;
+        height: 30px;
         place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
         color: var(--muted);
+        cursor: pointer;
         transition:
           background-color 160ms ease,
           color 160ms ease;
-      }
-
-      .theme-switch button + button {
-        border-left: 1px solid var(--line);
       }
 
       .theme-switch button:hover,
@@ -182,98 +208,16 @@
         height: 15px;
       }
 
-      .download-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0.4rem 1.5rem;
-        align-items: center;
-        border-bottom: 1px solid var(--line);
-        padding: 1.05rem 0.85rem;
-        transition:
-          background-color 160ms ease,
-          padding-left 160ms ease;
-      }
-
-      .download-row:hover {
-        background: var(--surface);
-        padding-left: 1.25rem;
-      }
-
-      .download-row .file-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .download-row.is-recommended {
-        background: color-mix(in srgb, var(--gold) 16%, transparent);
-      }
-
-      .download-row.is-recommended .device-note {
-        display: inline-flex;
-      }
-
-      .download-row .device-note {
-        display: none;
-        align-items: center;
-        gap: 0.35rem;
-        font-size: 0.66rem;
-        color: var(--accent);
-        white-space: nowrap;
-      }
-
-      @media (max-width: 719px) {
-        .download-row {
-          grid-template-columns: minmax(0, 1fr) auto;
-        }
-
-        .download-row > :nth-child(2) {
-          grid-column: 1;
-          grid-row: 2;
-        }
-
-        .download-row .arrow {
-          grid-column: 2;
-          grid-row: 1 / span 2;
-          align-self: center;
-        }
-      }
-
-      @media (min-width: 720px) {
-        .download-row {
-          grid-template-columns: 11rem minmax(0, 1fr) 5.5rem 1.5rem;
-        }
-      }
-
-      .arrow {
-        transition: transform 180ms ease;
-      }
-
-      .download-row:hover .arrow {
-        transform: translate(3px, -3px);
-      }
-
-      .rule-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        border-bottom: 1px solid currentColor;
-        padding-bottom: 0.1rem;
-        transition: color 160ms ease;
-      }
-
-      .rule-link:hover {
-        color: var(--accent);
-      }
-
       .button-primary {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.65rem;
+        gap: 8px;
+        padding: 11px 18px;
+        border-radius: 10px;
         background: var(--ink);
         color: var(--bg);
-        padding: 0.95rem 1.2rem;
+        font-size: 0.92rem;
         font-weight: 600;
         transition:
           background-color 160ms ease,
@@ -282,61 +226,668 @@
 
       .button-primary:hover {
         background: var(--accent);
-        transform: translateY(-2px);
+        transform: translateY(-1px);
+      }
+
+      .button-primary svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .header-cta {
+        display: none;
+        padding: 9px 15px;
+        font-size: 0.85rem;
       }
 
       .button-quiet {
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.95rem 0.2rem;
-        color: var(--muted);
-        font-weight: 500;
+        gap: 6px;
+        padding: 10px 2px;
         border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.92rem;
+        font-weight: 500;
         transition:
           color 160ms ease,
           border-color 160ms ease;
       }
 
       .button-quiet:hover {
-        color: var(--ink);
         border-color: var(--ink);
+        color: var(--ink);
       }
 
-      .focus-ring:focus-visible,
-      a:focus-visible,
-      button:focus-visible {
-        outline: 2px solid var(--gold);
-        outline-offset: 3px;
+      .rule-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-bottom: 1px solid currentColor;
+        padding-bottom: 2px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--accent);
+        transition: opacity 160ms ease;
       }
 
-      .display-tight {
-        letter-spacing: -0.055em;
-        line-height: 0.94;
+      .rule-link:hover {
+        opacity: 0.72;
       }
 
-      .step-number {
+      /* Hero */
+      .hero {
+        padding: clamp(48px, 7vw, 96px) 0 clamp(44px, 6vw, 78px);
+      }
+
+      .hero-grid {
+        display: grid;
+        gap: clamp(36px, 5vw, 64px);
+        align-items: center;
+      }
+
+      .eyebrow {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .hero h1 {
+        max-width: 13ch;
+        margin: 18px 0 0;
+        font-size: clamp(2.55rem, 5.8vw, 4.65rem);
+        font-weight: 600;
+        line-height: 1.03;
+      }
+
+      .hero-lead {
+        max-width: 56ch;
+        margin: 22px 0 0;
+        color: var(--muted);
+        font-size: clamp(1rem, 1.25vw, 1.1rem);
+        line-height: 1.7;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin-top: 28px;
+      }
+
+      .platforms {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 26px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .platforms li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .platforms li::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .preview {
+        width: 100%;
+        max-width: 520px;
+        justify-self: start;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        box-shadow: 0 24px 60px -38px rgb(var(--shadow) / 0.45);
+      }
+
+      .preview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .preview-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .preview-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .preview-amount-label {
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .preview-amount {
+        margin: 2px 0 0;
+        font-size: clamp(2rem, 4vw, 2.65rem);
+        font-weight: 600;
+        letter-spacing: -0.04em;
+        line-height: 1.15;
+      }
+
+      .preview-amount span {
+        color: var(--muted);
+        font-size: 0.86rem;
+        font-family: 'IBM Plex Sans', sans-serif;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .preview-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 18px;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .preview-stat {
+        padding: 13px 0;
+      }
+
+      .preview-stat + .preview-stat {
+        padding-left: 16px;
+        border-left: 1px solid var(--line);
+      }
+
+      .preview-stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.74rem;
+      }
+
+      .preview-stat strong {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .preview-stat.income strong {
+        color: var(--accent);
+      }
+
+      .preview-stat.expense strong {
+        color: var(--kola);
+      }
+
+      .preview-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        margin-top: 16px;
+        padding-left: 13px;
+        border-left: 3px solid var(--gold);
+      }
+
+      .preview-row strong {
+        display: block;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .preview-row small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .preview-tag {
+        flex: 0 0 auto;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.68rem;
+        font-weight: 600;
+      }
+
+      .preview-foot {
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+
+      /* Sections */
+      .section {
+        padding: clamp(58px, 7vw, 92px) 0;
+      }
+
+      .section-border {
+        border-top: 1px solid var(--line);
+      }
+
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 14px 28px;
+        margin-bottom: 30px;
+      }
+
+      .section h2 {
+        margin: 0;
+        font-size: clamp(2rem, 3.8vw, 3rem);
+        font-weight: 600;
+        line-height: 1.08;
+      }
+
+      .section-intro {
+        max-width: 64ch;
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.7;
+      }
+
+      /* Downloads */
+      .download-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .download-card {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+        transition:
+          border-color 160ms ease,
+          box-shadow 160ms ease,
+          transform 160ms ease;
+      }
+
+      .download-card:hover {
+        border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+        box-shadow: 0 14px 34px -26px rgb(var(--shadow) / 0.5);
+        transform: translateY(-2px);
+      }
+
+      .download-card.is-recommended {
+        border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+        background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+      }
+
+      .download-main {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      .download-title {
         font-family: 'Bricolage Grotesque', sans-serif;
-        font-variation-settings: 'wdth' 88;
-        font-size: 2.4rem;
-        line-height: 1;
-        color: var(--gold);
+        font-size: 1.08rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
       }
 
-      .inverse-panel {
-        background: #171512;
+      .file-name {
+        display: block;
+        margin-top: 5px;
+        overflow-wrap: anywhere;
+        color: var(--ink);
+        font-size: 0.82rem;
+      }
+
+      .download-meta {
+        display: block;
+        margin-top: auto;
+        padding-top: 14px;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .device-note {
+        display: none;
+        align-items: center;
+        gap: 5px;
+        margin-top: 5px;
+        color: var(--accent);
+        font-size: 0.72rem;
+        font-weight: 600;
+      }
+
+      .download-card.is-recommended .device-note {
+        display: inline-flex;
+      }
+
+      .download-arrow {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 18px;
+        height: 18px;
+        color: var(--muted);
+        transition:
+          color 160ms ease,
+          transform 160ms ease;
+      }
+
+      .download-card:hover .download-arrow {
+        color: var(--accent);
+        transform: translate(2px, -2px);
+      }
+
+      .release-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 18px;
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      /* Features */
+      .features-layout {
+        display: grid;
+        gap: 28px;
+      }
+
+      .features-layout .section-intro {
+        margin-top: 0;
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0 28px;
+      }
+
+      .feature-card {
+        padding: 20px 0 22px;
+        border-top: 1px solid var(--line);
+      }
+
+      .feature-card h3 {
+        margin: 0;
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 1.18rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+
+      .feature-card p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.65;
+      }
+
+      /* Installation */
+      .install-grid {
+        display: grid;
+        gap: 32px;
+      }
+
+      .steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 14px;
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .step:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .step::before {
+        counter-increment: step;
+        content: counter(step);
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .step h3 {
+        margin: 2px 0 0;
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .step p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+
+      /* Security */
+      .security-panel {
+        display: grid;
+        gap: 28px;
+        padding: clamp(24px, 4vw, 46px);
+        border-radius: 22px;
+        background: #171d1b;
         color: #f1eee6;
       }
 
-      html[data-theme='dark'] .inverse-panel {
-        background: #080a07;
-        color: #f1eee6;
+      .security-panel h2 {
+        max-width: 14ch;
+        font-size: clamp(1.9rem, 3.4vw, 2.65rem);
+      }
+
+      .security-panel p {
+        max-width: 56ch;
+        margin: 16px 0 0;
+        color: #b8c0bb;
+        font-size: 0.93rem;
+        line-height: 1.75;
+      }
+
+      .security-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        align-self: center;
+      }
+
+      .security-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(241, 238, 230, 0.16);
+        font-size: 0.88rem;
+      }
+
+      .security-list li:first-child {
+        border-top: 1px solid rgba(241, 238, 230, 0.16);
+      }
+
+      .security-list span:last-child {
+        color: #c5cdc8;
+        text-align: right;
+      }
+
+      .security-list .accent-value {
+        color: #9bd3bd;
+      }
+
+      /* Footer */
+      .site-footer {
+        border-top: 1px solid var(--line);
+        padding: 26px 0 34px;
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .footer-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .footer-brand img {
+        width: 26px;
+        height: 26px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+      }
+
+      .footer-links a:hover {
+        color: var(--ink);
+      }
+
+      @media (min-width: 600px) {
+        .brand img {
+          width: 36px;
+          height: 36px;
+        }
+
+        .header-cta {
+          display: inline-flex;
+        }
+
+        .download-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .feature-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .footer-inner {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+      }
+
+      @media (min-width: 900px) {
+        .nav {
+          display: flex;
+          gap: 22px;
+        }
+      }
+
+      @media (min-width: 960px) {
+        .hero-grid {
+          grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+        }
+
+        .preview {
+          justify-self: end;
+        }
+
+        .features-layout {
+          grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+          gap: clamp(32px, 5vw, 72px);
+          align-items: start;
+        }
+
+        .install-grid {
+          grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+          gap: clamp(32px, 6vw, 80px);
+          align-items: start;
+        }
+
+        .security-panel {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+          gap: clamp(32px, 6vw, 72px);
+          align-items: center;
+        }
+      }
+
+      @media (min-width: 1100px) {
+        .download-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1440px) {
+        .wrap {
+          width: min(100% - 64px, 1320px);
+        }
+
+        .hero-grid {
+          gap: 76px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .header-inner {
+          gap: 8px;
+        }
+
+        .brand-name {
+          font-size: 1.12rem;
+        }
+
+        .theme-switch button {
+          width: 29px;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
         html {
           scroll-behavior: auto;
         }
+
         *,
         *::before,
         *::after {
@@ -347,24 +898,21 @@
     </style>
   </head>
   <body>
-    <header
-      class="sticky top-0 z-40 border-b backdrop-blur-md"
-      style="border-color: var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent)"
-    >
-      <div class="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-4 px-5 lg:px-8">
-        <a href="#top" class="flex items-center gap-3 focus-ring">
-          <img src="./assets/prinvesta-mark.svg" alt="" class="h-9 w-9" />
-          <span class="font-display text-xl font-semibold tracking-tight">Prinvesta</span>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="#top" class="brand focus-ring">
+          <img src="./assets/prinvesta-mark.svg" alt="" width="36" height="36" />
+          <span class="font-display brand-name">Prinvesta</span>
         </a>
 
-        <nav class="hidden items-center gap-8 text-sm md:flex" style="color: var(--muted)">
-          <a class="transition-colors hover:text-ink" href="#telecharger">Télécharger</a>
-          <a class="transition-colors hover:text-ink" href="#fonctionnalites">Nouveautés</a>
-          <a class="transition-colors hover:text-ink" href="#installation">Installation</a>
-          <a class="transition-colors hover:text-ink" href="#securite">Confidentialité</a>
+        <nav class="nav" aria-label="Navigation principale">
+          <a href="#telecharger">Télécharger</a>
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#installation">Installation</a>
+          <a href="#securite">Confidentialité</a>
         </nav>
 
-        <div class="flex items-center gap-3">
+        <div class="header-actions">
           <div class="theme-switch" role="group" aria-label="Choisir le thème">
             <button type="button" data-theme-choice="system" title="Thème système" aria-label="Thème système" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -384,182 +932,154 @@
               </svg>
             </button>
           </div>
-          <a href="#telecharger" class="button-primary hidden !px-4 !py-2 text-sm sm:inline-flex">
-            Télécharger
-          </a>
+          <a href="#telecharger" class="button-primary header-cta">Télécharger</a>
         </div>
       </div>
     </header>
 
     <main id="top">
-      <section class="mx-auto max-w-[1200px] px-5 pb-16 pt-12 lg:px-8 lg:pb-24 lg:pt-20">
-        <div class="grid items-end gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20">
-          <div>
-            <p class="text-sm" style="color: var(--muted)">
-              Finances personnelles privées · Prince Gedeon GUEDJE
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Finances personnelles et d’entreprise · hors cloud</p>
+            <h1 class="font-display">Vos comptes, votre budget et vos échéances au même endroit.</h1>
+            <p class="hero-lead">
+              Prinvesta fonctionne sur votre appareil, sans compte en ligne obligatoire. Suivez le réel,
+              préparez le mois et gardez vos justificatifs chiffrés.
             </p>
-            <h1 class="font-display display-tight mt-5 max-w-[13ch] text-[clamp(3rem,7.5vw,6.4rem)] font-semibold">
-              Votre argent a une histoire. Reprenez le fil.
-            </h1>
-            <div class="kente-thin mt-8 max-w-[18rem]"></div>
-            <p class="mt-6 max-w-[54ch] text-base leading-7 sm:text-lg" style="color: var(--muted)">
-              Prinvesta range vos comptes, vos engagements et vos projets dans un espace
-              privé. Sans cloud obligatoire, sans bruit, sans double comptage.
-            </p>
-            <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div class="hero-actions">
               <a href="#telecharger" class="button-primary">
                 Télécharger Prinvesta
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 4v12m0 0 4-4m-4 4-4-4M5 20h14" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </a>
               <a id="release-link-hero" class="button-quiet" href="https://github.com/princeGedeon/prinvesta/releases/latest">
-                Voir la dernière release
+                Notes de version
               </a>
             </div>
-            <p class="mt-8 text-sm" style="color: var(--muted)">
-              Windows / macOS / Linux / Android
-            </p>
+            <ul class="platforms" aria-label="Plateformes disponibles">
+              <li>Windows</li>
+              <li>macOS</li>
+              <li>Linux</li>
+              <li>Android</li>
+            </ul>
           </div>
 
-          <div class="lg:pb-3">
-            <div class="ledger">
-              <div class="kente"></div>
-              <div class="p-5 sm:p-7">
-                <div class="flex items-baseline justify-between border-b pb-3 text-xs" style="border-color: var(--line); color: var(--muted)">
-                  <span>Relevé du mois</span>
-                  <span>FCFA</span>
-                </div>
-                <p class="mt-5 text-xs" style="color: var(--muted)">Disponible pour les dépenses libres</p>
-                <p class="font-display mt-1 text-[clamp(2.25rem,5vw,3.7rem)] font-semibold tracking-[-0.04em]">
-                  1 245 000
-                </p>
-                <div class="mt-6 grid grid-cols-2 border-y" style="border-color: var(--line)">
-                  <div class="border-r py-3 pr-4" style="border-color: var(--line)">
-                    <p class="text-[11px]" style="color: var(--muted)">Revenus</p>
-                    <p class="mt-1 text-sm font-semibold" style="color: var(--accent)">2 800 000</p>
-                  </div>
-                  <div class="py-3 pl-4">
-                    <p class="text-[11px]" style="color: var(--muted)">Dépenses</p>
-                    <p class="mt-1 text-sm font-semibold" style="color: var(--kola)">1 555 000</p>
-                  </div>
-                </div>
-                <div class="mt-5 border-l-4 pl-4" style="border-color: var(--accent)">
-                  <div class="flex items-baseline justify-between gap-3">
-                    <p class="text-sm font-semibold">Loyer · 5 du mois</p>
-                    <p class="text-[10px] uppercase tracking-wider" style="color: var(--accent)">Automatique</p>
-                  </div>
-                  <p class="mt-1 text-xs leading-5" style="color: var(--muted)">
-                    Comptabilisé à l’ouverture. L’identifiant d’échéance empêche tout doublon.
-                  </p>
-                </div>
-                <div class="mt-5 flex items-center justify-between border-t pt-4 text-xs" style="border-color: var(--line); color: var(--muted)">
-                  <span>Thème système</span>
-                  <span class="flex gap-1.5">
-                    <span class="h-4 w-4 border" style="border-color: var(--line); background: var(--bg)"></span>
-                    <span class="h-4 w-4 border" style="border-color: var(--line); background: var(--ink)"></span>
-                  </span>
-                </div>
-              </div>
-              <div class="kente-thin"></div>
+          <aside class="preview" aria-label="Aperçu de l’interface avec des données fictives">
+            <div class="preview-head">
+              <span class="preview-label"><span class="preview-dot"></span> Aperçu · Janvier 2026</span>
+              <span>FCFA</span>
             </div>
-          </div>
+            <p class="preview-amount-label">Disponible pour les dépenses libres</p>
+            <p class="font-display preview-amount">1 245 000 <span>FCFA</span></p>
+            <div class="preview-stats">
+              <div class="preview-stat income">
+                <span>Revenus</span>
+                <strong>2 800 000</strong>
+              </div>
+              <div class="preview-stat expense">
+                <span>Dépenses</span>
+                <strong>1 555 000</strong>
+              </div>
+            </div>
+            <div class="preview-row">
+              <div>
+                <strong>Loyer · 5 janvier</strong>
+                <small>450 000 FCFA · Planification</small>
+              </div>
+              <span class="preview-tag">À venir</span>
+            </div>
+            <p class="preview-foot">Aperçu de l’interface — montants fictifs.</p>
+          </aside>
         </div>
       </section>
 
-      <section id="telecharger" class="border-t" style="border-color: var(--line)">
-        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
-          <div class="flex flex-wrap items-end justify-between gap-4">
+      <section id="telecharger" class="section section-border">
+        <div class="wrap">
+          <div class="section-head">
             <div>
-              <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.04em]">
-                Télécharger
-              </h2>
-              <p class="mt-2 max-w-[58ch] text-sm leading-6" style="color: var(--muted)">
-                Les liens suivent automatiquement la dernière release publiée. Windows utilise
-                un certificat de test, macOS une signature ad hoc non notariée et Android
-                une clé de débogage. Ces signatures ne remplacent pas celles d’une distribution officielle.
+              <h2 class="font-display">Télécharger</h2>
+              <p class="section-intro">
+                Les liens pointent vers la dernière release GitHub. Le runner signe les paquets avec
+                les secrets éditeur lorsqu’ils sont configurés ; sinon, des versions de test sont
+                proposées avec les instructions adaptées.
               </p>
             </div>
-            <a id="release-notes-link" class="rule-link text-sm" href="https://github.com/princeGedeon/prinvesta/releases/latest">
+            <a id="release-notes-link" class="rule-link" href="https://github.com/princeGedeon/prinvesta/releases/latest">
               Notes de version
             </a>
           </div>
 
-          <div class="mt-8 border-t" style="border-color: var(--line)">
-            <a data-download="windows" data-row="windows" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">Windows</span>
-              <span class="min-w-0">
-                <span data-file="windows" class="file-name block text-sm">Installateur .exe</span>
-                <span data-size="windows" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">.exe</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <div class="download-grid">
+            <a data-download="windows" data-row="windows" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">Windows</span>
+                <span data-file="windows" class="file-name">Installateur .exe</span>
+                <span data-size="windows" class="download-meta">Voir la dernière release</span>
+              </span>
             </a>
 
-            <a data-download="msix" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">Windows MSIX</span>
-              <span class="min-w-0">
-                <span data-file="msix" class="file-name block text-sm">Paquet MSIX</span>
-                <span data-size="msix" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">.msix</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <a data-download="msix" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">Windows MSIX</span>
+                <span data-file="msix" class="file-name">Paquet MSIX</span>
+                <span data-size="msix" class="download-meta">Voir la dernière release</span>
+              </span>
             </a>
 
-            <a data-download="macos" data-row="macos" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">macOS</span>
-              <span class="min-w-0">
-                <span data-file="macos" class="file-name block text-sm">Image disque Apple Silicon</span>
-                <span data-size="macos" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">.dmg</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <a data-download="macos" data-row="macos" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">macOS</span>
+                <span data-file="macos" class="file-name">Image disque macOS</span>
+                <span data-size="macos" class="download-meta">Voir la dernière release</span>
+              </span>
             </a>
 
-            <a data-download="linux" data-row="linux" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">Linux</span>
-              <span class="min-w-0">
-                <span data-file="linux" class="file-name block text-sm">Archive .tar.gz</span>
-                <span data-size="linux" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">x64</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <a data-download="linux" data-row="linux" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">Linux</span>
+                <span data-file="linux" class="file-name">Archive .tar.gz</span>
+                <span data-size="linux" class="download-meta">Voir la dernière release</span>
+              </span>
             </a>
 
-            <a data-download="android" data-row="android" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">Android</span>
-              <span class="min-w-0">
-                <span data-file="android" class="file-name block text-sm">APK de test</span>
-                <span data-size="android" class="mt-0.5 block text-xs" style="color: var(--muted)">Voir la dernière release</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">.apk</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <a data-download="android" data-row="android" href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">Android</span>
+                <span data-file="android" class="file-name">APK</span>
+                <span data-size="android" class="download-meta">Voir la dernière release</span>
+              </span>
             </a>
 
-            <a href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-row focus-ring">
-              <span class="font-display text-lg font-semibold">Intégrité</span>
-              <span class="min-w-0">
-                <span class="block text-sm">Empreintes SHA-256</span>
-                <span class="mt-0.5 block text-xs" style="color: var(--muted)">Vérifier les fichiers téléchargés</span>
-              </span>
-              <span class="hidden text-xs sm:block" style="color: var(--muted)">.txt</span>
-              <svg class="arrow h-5 w-5 justify-self-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <a href="https://github.com/princeGedeon/prinvesta/releases/latest" class="download-card focus-ring">
+              <svg class="download-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M7 17 17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="download-main">
+                <span class="download-title">Intégrité</span>
+                <span class="file-name">Empreintes SHA-256</span>
+                <span class="download-meta">Vérifier les fichiers téléchargés</span>
+              </span>
             </a>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" style="color: var(--muted)">
+          <div class="release-meta">
             <span id="release-status">Recherche de la dernière release…</span>
             <span id="release-date"></span>
             <a id="release-link-top" class="rule-link" href="https://github.com/princeGedeon/prinvesta/releases/latest">
@@ -569,167 +1089,142 @@
         </div>
       </section>
 
-      <section id="fonctionnalites" class="border-t" style="border-color: var(--line)">
-        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
-          <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <div>
-              <h2 class="font-display text-[clamp(2rem,4vw,3.2rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-                Moins de tableau de bord. Plus de clarté.
-              </h2>
-              <p class="mt-5 max-w-[42ch] text-sm leading-6" style="color: var(--muted)">
-                La version 0.2.3 ajoute les profils Personnel et Entreprise, les pièces
-                justificatives, les rapports avec période, devise et logo, l’affichage
-                grand écran / TV et une aide intégrée avec exemples. Le thème Pro devient
-                le choix par défaut, sans retirer les palettes afro.
-              </p>
-              <div class="kente-thin mt-8 max-w-[12rem]"></div>
-            </div>
+      <section id="fonctionnalites" class="section section-border">
+        <div class="wrap features-layout">
+          <div>
+            <h2 class="font-display">Ce que fait Prinvesta</h2>
+            <p class="section-intro">
+              Version 0.2.4 : un guide d’accueil au premier lancement, des paramètres en blocs
+              colorés, des catégories personnalisables par profil et quatre palettes clair/sombre
+              retravaillées, dont un thème Pro plus chaleureux.
+            </p>
+          </div>
 
-            <div class="grid gap-x-10 gap-y-9 sm:grid-cols-2">
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Personnel ou Entreprise</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  Catégories adaptées : recettes clients, fournisseurs, personnel,
-                  fonctionnement, projets, dettes et réserves. Identité et logo inclus
-                  dans les rapports. Aucun profil Association distinct.
-                </p>
-              </article>
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Pièces justificatives</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  Factures, reçus et contrats joints au journal, aux fiches ou aux
-                  planifications. Recherche, limites claires et copie exportable.
-                </p>
-              </article>
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Rapports au choix</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  PDF, Excel ou CSV avec période et devise sélectionnées. Montants
-                  originaux et convertis, logo dans le PDF, sans instantané caché.
-                </p>
-              </article>
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Grand écran et TV</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  Agrandissement coordonné des textes, boutons et icônes. Automatique
-                  sur les grands écrans de bureau ou réglage manuel Grand / TV.
-                </p>
-              </article>
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Aide intégrée</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  Budget, compte, journal et planification expliqués par des exemples
-                  concrets via le bouton ?, le clic droit, l’appui long ou le survol.
-                </p>
-              </article>
-              <article class="border-t pt-4" style="border-color: var(--line)">
-                <h3 class="font-display text-xl font-semibold">Vos données restent locales</h3>
-                <p class="mt-2 text-sm leading-6" style="color: var(--muted)">
-                  SQLite chiffré, session sécurisée, biométrie et sauvegarde `.prinvesta`
-                  incluant les pièces. Thème Pro par défaut, palettes afro conservées.
-                </p>
-              </article>
-            </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h3>Personnel ou Entreprise</h3>
+              <p>
+                Deux contextes clairs, avec leurs rubriques propres : recettes clients, fournisseurs,
+                personnel, projets, impôts et taxes. Aucun profil Association distinct.
+              </p>
+            </article>
+            <article class="feature-card">
+              <h3>Catégories à votre façon</h3>
+              <p>
+                Nom, fonction, rubrique, icône et couleur se modifient dans chaque profil. Les
+                catégories archivées restent consultables et l’historique est préservé.
+              </p>
+            </article>
+            <article class="feature-card">
+              <h3>Pièces et rapports</h3>
+              <p>
+                Joignez factures, reçus ou contrats aux opérations et planifications. Exportez en PDF,
+                Excel ou CSV avec période, devise et logo, sans instantané caché.
+              </p>
+            </article>
+            <article class="feature-card">
+              <h3>Guide et aide courte</h3>
+              <p>
+                Quatre écrans au premier lancement, puis des infobulles colorées et un panneau d’aide
+                avec exemples via ?, clic droit ou appui long.
+              </p>
+            </article>
+            <article class="feature-card">
+              <h3>Apparence et grand écran</h3>
+              <p>
+                Quatre palettes clair/sombre — Pro, Afro · Indigo, Afro · Terre, Afro · Forêt — plus
+                Personnalisé. Textes, boutons et icônes s’agrandissent ensemble sur TV.
+              </p>
+            </article>
+            <article class="feature-card">
+              <h3>Données locales</h3>
+              <p>
+                Bases SQLite chiffrées, session protégée par mot de passe ou biométrie et sauvegarde
+                complète `.prinvesta` incluant les pièces et le logo.
+              </p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section id="installation" class="border-t" style="border-color: var(--line)">
-        <div class="mx-auto max-w-[1200px] px-5 py-16 lg:px-8 lg:py-20">
-          <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-            <div>
-              <h2 class="font-display text-[clamp(2rem,4vw,3.2rem)] font-semibold tracking-[-0.045em]">
-                En trois gestes
-              </h2>
-              <p class="mt-5 max-w-[44ch] text-sm leading-6" style="color: var(--muted)">
-                Choisissez le paquet de votre plateforme. Windows et macOS demandent une
-                confirmation au premier lancement, car les paquets de test ne sont pas
-                encore notariés par un éditeur public.
-              </p>
-              <a class="rule-link mt-6 text-sm" href="https://github.com/princeGedeon/prinvesta/blob/main/docs/INSTALLATION.md">
+      <section id="installation" class="section section-border">
+        <div class="wrap install-grid">
+          <div>
+            <h2 class="font-display">Installation en trois étapes</h2>
+            <p class="section-intro">
+              Les paquets sont signés et notariés automatiquement lorsque les secrets éditeur sont
+              configurés dans le dépôt. Sinon, le guide d’installation indique comment lancer les
+              versions de test.
+            </p>
+            <p style="margin-top: 22px">
+              <a class="rule-link" href="https://github.com/princeGedeon/prinvesta/blob/main/docs/INSTALLATION.md">
                 Guide d’installation complet
               </a>
-            </div>
-
-            <ol class="space-y-6">
-              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
-                <span class="step-number">1</span>
-                <div>
-                  <h3 class="font-display text-xl font-semibold">Téléchargez</h3>
-                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
-                    Le bouton de votre système récupère le dernier fichier publié sur GitHub.
-                  </p>
-                </div>
-              </li>
-              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
-                <span class="step-number">2</span>
-                <div>
-                  <h3 class="font-display text-xl font-semibold">Installez</h3>
-                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
-                    Windows : setup ou MSIX après avoir approuvé le certificat de test.
-                    macOS : glissez Prinvesta dans Applications.
-                  </p>
-                </div>
-              </li>
-              <li class="grid grid-cols-[3rem_1fr] gap-4 border-t pt-5" style="border-color: var(--line)">
-                <span class="step-number">3</span>
-                <div>
-                  <h3 class="font-display text-xl font-semibold">Créez votre espace</h3>
-                  <p class="mt-1 text-sm leading-6" style="color: var(--muted)">
-                    Choisissez un mot de passe, activez la biométrie si vous le souhaitez,
-                    puis commencez à planifier.
-                  </p>
-                </div>
-              </li>
-            </ol>
+            </p>
           </div>
+
+          <ol class="steps">
+            <li class="step">
+              <div>
+                <h3>Téléchargez</h3>
+                <p>Choisissez le paquet de votre plateforme. Les boutons ouvrent le dernier fichier publié sur GitHub.</p>
+              </div>
+            </li>
+            <li class="step">
+              <div>
+                <h3>Installez</h3>
+                <p>
+                  Windows : setup ou MSIX. macOS : ouvrez le DMG puis lancez
+                  « Installer Prinvesta.command ».
+                </p>
+              </div>
+            </li>
+            <li class="step">
+              <div>
+                <h3>Créez votre espace</h3>
+                <p>
+                  Suivez le guide d’accueil, choisissez Personnel ou Entreprise, définissez votre mot
+                  de passe puis commencez à suivre et planifier.
+                </p>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section id="securite" class="mx-auto max-w-[1200px] px-5 pb-20 lg:px-8 lg:pb-24">
-        <div class="inverse-panel border-2" style="border-color: var(--ink)">
-          <div class="kente"></div>
-          <div class="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_0.85fr] lg:gap-16 lg:p-12">
+      <section id="securite" class="section">
+        <div class="wrap">
+          <div class="security-panel">
             <div>
-              <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.045em]">
-                Vos données restent chez vous.
-              </h2>
-              <p class="mt-5 max-w-[56ch] text-sm leading-7" style="color: var(--inverse-muted)">
-                Prinvesta ne vous demande pas de créer un compte en ligne. Les profils,
-                opérations et planifications sont stockés localement, chiffrés avec une clé
-                dérivée de votre mot de passe. La synchronisation Android utilise uniquement
-                la session sécurisée que vous avez explicitement enregistrée.
+              <h2 class="font-display">Vos données restent sur votre appareil.</h2>
+              <p>
+                Prinvesta ne demande pas de créer un compte en ligne. Les profils, opérations et
+                planifications sont stockés localement et chiffrés avec une clé dérivée de votre mot
+                de passe. La synchronisation Android utilise uniquement la session sécurisée que vous
+                avez explicitement enregistrée.
               </p>
             </div>
-            <ul class="space-y-3 text-sm">
-              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
-                <span>Base locale</span><span style="color: var(--inverse-muted)">SQLite chiffré</span>
-              </li>
-              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
-                <span>Chiffrement</span><span style="color: var(--inverse-muted)">AES-GCM</span>
-              </li>
-              <li class="flex justify-between gap-4 border-b pb-3" style="border-color: rgba(241, 238, 230, 0.18)">
-                <span>Déverrouillage</span><span style="color: var(--inverse-muted)">Mot de passe / biométrie</span>
-              </li>
-              <li class="flex justify-between gap-4">
-                <span>Cloud obligatoire</span><span style="color: var(--accent)">Aucun</span>
-              </li>
+            <ul class="security-list">
+              <li><span>Stockage</span><span>SQLite chiffré</span></li>
+              <li><span>Chiffrement</span><span>AES-256-GCM</span></li>
+              <li><span>Déverrouillage</span><span>Mot de passe / biométrie</span></li>
+              <li><span>Cloud obligatoire</span><span class="accent-value">Aucun</span></li>
             </ul>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="border-t" style="border-color: var(--line)">
-      <div class="mx-auto flex max-w-[1200px] flex-col gap-5 px-5 py-8 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-8">
-        <div class="flex items-center gap-3">
-          <img src="./assets/prinvesta-mark.svg" alt="" class="h-7 w-7" />
-          <p>Prinvesta par <span class="font-medium">Prince Gedeon GUEDJE</span></p>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <img src="./assets/prinvesta-mark.svg" alt="" width="26" height="26" />
+          <span>Prinvesta par <strong>Prince Gedeon GUEDJE</strong></span>
         </div>
-        <div class="flex flex-wrap gap-5" style="color: var(--muted)">
-          <a class="transition-colors hover:text-ink" href="https://github.com/princeGedeon/prinvesta">GitHub</a>
-          <a class="transition-colors hover:text-ink" href="https://github.com/princeGedeon/prinvesta/releases">Releases</a>
-          <a class="transition-colors hover:text-ink" href="https://github.com/princeGedeon/prinvesta/blob/main/docs/INSTALLATION.md">Installation</a>
+        <div class="footer-links">
+          <a href="https://github.com/princeGedeon/prinvesta">GitHub</a>
+          <a href="https://github.com/princeGedeon/prinvesta/releases">Releases</a>
+          <a href="https://github.com/princeGedeon/prinvesta/blob/main/docs/INSTALLATION.md">Installation</a>
         </div>
       </div>
     </footer>
@@ -838,7 +1333,7 @@
           button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice));
         });
         const meta = document.getElementById('theme-color');
-        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#11140f' : '#f1eee6');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111514' : '#f4f1e9');
       }
 
       themeButtons.forEach((button) => {

@@ -34,26 +34,50 @@ if (-not $installer) {
 $installerOut = Join-Path $OutputDir "Prinvesta-Setup-$Version.exe"
 Copy-Item $installer.FullName $installerOut -Force
 
-# A generated test certificate keeps the publisher identity coherent between
-# the installer and the MSIX. It is not a replacement for a trusted CA.
-$certificate = New-SelfSignedCertificate `
-  -Type CodeSigningCert `
-  -Subject 'CN=Prince Gedeon GUEDJE' `
-  -FriendlyName "Prinvesta CI $Version" `
-  -CertStoreLocation 'Cert:\CurrentUser\My' `
-  -KeyExportPolicy Exportable `
-  -KeyUsage DigitalSignature `
-  -KeyLength 2048 `
-  -HashAlgorithm sha256 `
-  -NotAfter (Get-Date).AddYears(3)
-
-$password = 'PrinvestaCI!'
-$securePassword = ConvertTo-SecureString -String $password -Force -AsPlainText
+# Un PFX de signature de code peut être fourni par les secrets GitHub Actions.
+# Sans secret, le runner génère un certificat de test auto-signé pour garder
+# une identité cohérente entre l'installateur et le MSIX.
 $pfx = Join-Path ([System.IO.Path]::GetTempPath()) "prinvesta-$([guid]::NewGuid().ToString('N')).pfx"
-$publicCertificate = Join-Path $OutputDir 'Prinvesta-Release-Test.cer'
+$trustedPfx = -not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_BASE64)
+if ($trustedPfx) {
+  $password = $env:WINDOWS_PFX_PASSWORD
+  if ([string]::IsNullOrWhiteSpace($password)) {
+    throw 'WINDOWS_PFX_PASSWORD est requis avec WINDOWS_PFX_BASE64.'
+  }
+  [System.IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+  $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+    $pfx,
+    $password,
+    [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
+  )
+  $publicCertificate = Join-Path $OutputDir 'Prinvesta-Publisher.cer'
+  [System.IO.File]::WriteAllBytes(
+    $publicCertificate,
+    $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+  )
+  $publisherSubject = $certificate.Subject
+  $certificateDescription = "certificat éditeur « $publisherSubject »"
+  Write-Host "Signature avec le certificat fourni : $publisherSubject"
+} else {
+  $certificate = New-SelfSignedCertificate `
+    -Type CodeSigningCert `
+    -Subject 'CN=Prince Gedeon GUEDJE' `
+    -FriendlyName "Prinvesta CI $Version" `
+    -CertStoreLocation 'Cert:\CurrentUser\My' `
+    -KeyExportPolicy Exportable `
+    -KeyUsage DigitalSignature `
+    -KeyLength 2048 `
+    -HashAlgorithm sha256 `
+    -NotAfter (Get-Date).AddYears(3)
 
-Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $securePassword | Out-Null
-Export-Certificate -Cert $certificate -FilePath $publicCertificate | Out-Null
+  $password = 'PrinvestaCI!'
+  $securePassword = ConvertTo-SecureString -String $password -Force -AsPlainText
+  $publicCertificate = Join-Path $OutputDir 'Prinvesta-Release-Test.cer'
+  Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $securePassword | Out-Null
+  Export-Certificate -Cert $certificate -FilePath $publicCertificate | Out-Null
+  $publisherSubject = 'CN=Prince Gedeon GUEDJE'
+  $certificateDescription = 'certificat de test auto-signé « CN=Prince Gedeon GUEDJE »'
+}
 
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" `
   -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
@@ -80,11 +104,12 @@ if ($msixBase -notmatch '^\d+\.\d+\.\d+$') {
 }
 $msixVersion = "$msixBase.0"
 
-Write-Host 'Building MSIX with the same test certificate...'
+Write-Host "Building MSIX with $certificateDescription..."
 Get-ChildItem 'build\windows\x64\runner\Release' -Filter '*.msix' -ErrorAction SilentlyContinue |
   Remove-Item -Force
 dart run msix:create `
   --version $msixVersion `
+  --publisher $publisherSubject `
   --output-name "Prinvesta-$Version-x64" `
   --certificate-path $pfx `
   --certificate-password $password `
@@ -102,6 +127,14 @@ if (-not $msix) {
 Copy-Item $msix.FullName (Join-Path $OutputDir "Prinvesta-$Version-x64.msix") -Force
 Remove-Item $pfx -Force -ErrorAction SilentlyContinue
 
+# Exporte aussi le certificat public réellement utilisé (le nom dépend du
+# canal : certificat de test ou certificat éditeur fourni par les secrets).
+if (Test-Path $publicCertificate) {
+  $certName = Split-Path -Leaf $publicCertificate
+} else {
+  $certName = '(aucun)'
+}
+
 $files = Get-ChildItem $OutputDir -File |
   Where-Object { $_.Name -notmatch '^SHA256SUMS-' }
 $sums = foreach ($file in $files) {
@@ -117,15 +150,12 @@ Prinvesta $Version - Windows
 Contenu :
 - Prinvesta-Setup-$Version.exe : installateur Inno Setup.
 - Prinvesta-$Version-x64.msix : paquet MSIX.
-- Prinvesta-Release-Test.cer : certificat public de test à installer pour
-  faire confiance à l'éditeur sur cette machine.
+- $certName : certificat public utilisé pour la signature.
 - SHA256SUMS-windows.txt : empreintes SHA-256.
 
-Les deux paquets sont signés avec un certificat de test auto-signé dont le
-sujet est « CN=Prince Gedeon GUEDJE ». Windows affichera « Éditeur inconnu »
-tant que Prinvesta-Release-Test.cer n'est pas approuvé. Pour une diffusion
-publique, utilisez un certificat de signature de code délivré par une autorité
-de certification reconnue.
+Les deux paquets sont signés avec le $certificateDescription.
+Si le certificat est auto-signé, Windows affichera « Éditeur inconnu » tant
+que le fichier .cer n'est pas approuvé sur cette machine.
 
 L'installateur ne contient pas le MSIX : les deux fichiers sont indépendants.
 "@

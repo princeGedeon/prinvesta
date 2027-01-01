@@ -9,6 +9,7 @@ import '../controllers/reminder_controller.dart';
 import '../controllers/session_controller.dart';
 import '../models/app_preferences.dart';
 import '../models/finance_data.dart';
+import '../views/onboarding/welcome_guide.dart';
 import 'app_router.dart';
 import 'app_theme.dart';
 import 'adaptive_display.dart';
@@ -135,8 +136,9 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
         ref.read(selectedMonthProvider.notifier).select(DateTime.now());
       }
     });
-    final preferences =
-        ref.watch(appPreferencesProvider).value ?? const AppPreferences();
+    final preferencesAsync = ref.watch(appPreferencesProvider);
+    final preferences = preferencesAsync.value ?? const AppPreferences();
+    final showGuide = preferencesAsync.hasValue && !preferences.onboardingSeen;
     return Listener(
       onPointerDown: (_) => _lastInteraction = DateTime.now(),
       onPointerSignal: (_) => _lastInteraction = DateTime.now(),
@@ -150,7 +152,20 @@ class _PrinvestaAppState extends ConsumerState<PrinvestaApp>
           debugShowCheckedModeBanner: false,
           builder: (context, child) => AdaptiveDisplay(
             scale: preferences.interfaceScale,
-            child: child ?? const SizedBox.shrink(),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (showGuide)
+                  WelcomeGuide(
+                    onDone: () => unawaited(
+                      ref
+                          .read(appPreferencesProvider.notifier)
+                          .completeOnboarding(),
+                    ),
+                  ),
+              ],
+            ),
           ),
           scaffoldMessengerKey: _messengerKey,
           theme: buildTheme(

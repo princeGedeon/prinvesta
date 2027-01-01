@@ -63,7 +63,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     final base = dark ? _mix(background, Colors.black, .84) : background;
     final surface = dark || background.computeLuminance() <= .5
         ? _mix(base, Colors.white, .06)
-        : _mix(background, Colors.white, .72);
+        : _mix(background, Colors.white, .55);
     final ink = dark
         ? _mix(background, Colors.white, .88)
         : background.computeLuminance() > .5
@@ -362,30 +362,30 @@ AppPalette _palette({
     AppThemePreset.classic =>
       dark
           ? const AppPalette(
-              primary: Color(0xFF7EA2FF),
-              secondary: Color(0xFF7ED0B0),
-              background: Color(0xFF0B1220),
-              surface: Color(0xFF111B2B),
-              ink: Color(0xFFE5EAF2),
-              muted: Color(0xFF94A3B8),
-              line: Color(0xFF263449),
-              fill: Color(0xFF0F1929),
-              positive: Color(0xFF7ED0B0),
+              primary: Color(0xFF93BCCF),
+              secondary: Color(0xFFE0B47A),
+              background: Color(0xFF15191D),
+              surface: Color(0xFF1E242A),
+              ink: Color(0xFFEFEBE4),
+              muted: Color(0xFFA8AFB5),
+              line: Color(0xFF343D45),
+              fill: Color(0xFF1A2025),
+              positive: Color(0xFF8FD3AE),
               warning: Color(0xFFF0C36D),
-              danger: Color(0xFFFF8E97),
+              danger: Color(0xFFF08A96),
             )
           : const AppPalette(
-              primary: AppColors.blue,
-              secondary: AppColors.green,
-              background: Color(0xFFE6EBF0),
-              surface: Color(0xFFF2F4F7),
-              ink: AppColors.ink,
-              muted: AppColors.muted,
-              line: Color(0xFFE2E8F0),
-              fill: Color(0xFFF8FAFC),
-              positive: AppColors.green,
-              warning: AppColors.amber,
-              danger: AppColors.danger,
+              primary: Color(0xFF2D4857),
+              secondary: Color(0xFF96652B),
+              background: Color(0xFFECE8DF),
+              surface: Color(0xFFF7F4ED),
+              ink: Color(0xFF20262C),
+              muted: Color(0xFF5E666D),
+              line: Color(0xFFDDD6C9),
+              fill: Color(0xFFEFEAE0),
+              positive: Color(0xFF1E6B55),
+              warning: Color(0xFFA45F1B),
+              danger: Color(0xFFB23A48),
             ),
     AppThemePreset.afro =>
       dark

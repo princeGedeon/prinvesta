@@ -1,5 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_theme.dart';
+import '../shell/destinations.dart';
+
+String conciseHelpText(String text, {int maxLength = 88}) {
+  final clean = text.replaceAll('\n', ' ').trim();
+  final end = clean.indexOf(RegExp(r'[.!?]'));
+  var sentence = end == -1 ? clean : clean.substring(0, end + 1);
+  if (sentence.length > maxLength) {
+    sentence = '${sentence.substring(0, maxLength - 1).trimRight()}…';
+  }
+  return sentence;
+}
+
 class HelpTopic {
   const HelpTopic(
     this.title,
@@ -9,6 +22,52 @@ class HelpTopic {
     this.steps,
   );
   final String title, purpose, example, difference, steps;
+
+  /// Version courte pour les infobulles : une phrase essentielle seulement.
+  String get summary => conciseHelpText(purpose);
+}
+
+/// Infobulle colorée et concise, partagée par les menus et l'aide.
+Tooltip helpTooltip(
+  BuildContext context,
+  String path, {
+  required Widget child,
+  String? label,
+}) {
+  final palette = context.appColors;
+  final visual = destinationVisual(path, Icons.help_outline);
+  final topic = helpFor(path);
+  final foreground = palette.ink.computeLuminance() > .45
+      ? Colors.black
+      : Colors.white;
+  return Tooltip(
+    message: '${label ?? topic.title}\n${topic.summary}',
+    waitDuration: const Duration(seconds: 15),
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    margin: const EdgeInsets.symmetric(horizontal: 18),
+    decoration: BoxDecoration(
+      color: palette.ink,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(
+        color: visual.color.withValues(alpha: .78),
+        width: 1.2,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .22),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    textStyle: TextStyle(
+      color: foreground,
+      fontSize: 12,
+      height: 1.35,
+      fontWeight: FontWeight.w500,
+    ),
+    child: child,
+  );
 }
 
 const helpTopics = <String, HelpTopic>{
@@ -111,15 +170,23 @@ class HelpButton extends StatelessWidget {
   const HelpButton({required this.path, super.key});
   final String path;
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: '${helpFor(path).title}\n${helpFor(path).purpose}',
-    waitDuration: const Duration(seconds: 15),
-    child: IconButton(
-      tooltip: 'Comprendre cette page',
-      onPressed: () => showContextHelp(context, path),
-      icon: const Icon(Icons.help_outline),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final palette = context.appColors;
+    final visual = destinationVisual(path, Icons.help_outline);
+    return helpTooltip(
+      context,
+      path,
+      label: 'Aide',
+      child: IconButton(
+        onPressed: () => showContextHelp(context, path),
+        icon: Icon(Icons.help_outline, color: visual.color),
+        style: IconButton.styleFrom(
+          backgroundColor: palette.surface,
+          side: BorderSide(color: visual.color.withValues(alpha: .28)),
+        ),
+      ),
+    );
+  }
 }
 
 class _HelpPanel extends StatefulWidget {
@@ -134,6 +201,8 @@ class _HelpPanelState extends State<_HelpPanel> {
   @override
   Widget build(BuildContext context) {
     final topic = helpFor(_path);
+    final palette = context.appColors;
+    final accent = destinationVisual(_path, Icons.help_outline).color;
     final narrow = MediaQuery.sizeOf(context).width < 760;
     return Align(
       alignment: Alignment.centerRight,
@@ -147,6 +216,16 @@ class _HelpPanelState extends State<_HelpPanel> {
               padding: const EdgeInsets.fromLTRB(20, 16, 8, 10),
               child: Row(
                 children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(Icons.help_outline, color: accent, size: 20),
+                  ),
+                  const SizedBox(width: 11),
                   const Expanded(
                     child: Text(
                       'Comprendre et bien utiliser',
@@ -192,20 +271,53 @@ class _HelpPanelState extends State<_HelpPanel> {
                         if (value != null) setState(() => _path = value);
                       },
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      topic.title,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Color.alphaBlend(
+                          accent.withValues(alpha: .08),
+                          palette.surface,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: accent.withValues(alpha: .25),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            topic.title,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(topic.purpose),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(topic.purpose),
-                    const SizedBox(height: 20),
-                    _section('Exemple concret', topic.example),
-                    _section('À ne pas confondre', topic.difference),
-                    _section('Comment faire', topic.steps),
-                    const Text(
-                      'Les montants illustrent le fonctionnement. Aucun conseil fiscal, juridique ou de placement personnalisé n’est fourni.',
-                      style: TextStyle(fontSize: 11),
+                    const SizedBox(height: 14),
+                    _section(
+                      'Exemple concret',
+                      topic.example,
+                      Icons.lightbulb_outline,
+                      palette.positive,
+                    ),
+                    _section(
+                      'À ne pas confondre',
+                      topic.difference,
+                      Icons.compare_arrows_rounded,
+                      palette.warning,
+                    ),
+                    _section(
+                      'Comment faire',
+                      topic.steps,
+                      Icons.checklist_rounded,
+                      palette.primary,
+                    ),
+                    Text(
+                      'Montants illustratifs. Aucun conseil fiscal, juridique ou de placement personnalisé.',
+                      style: TextStyle(fontSize: 11, color: palette.muted),
                     ),
                   ],
                 ),
@@ -217,15 +329,39 @@ class _HelpPanelState extends State<_HelpPanel> {
     );
   }
 
-  Widget _section(String title, String body) => Padding(
-    padding: const EdgeInsets.only(bottom: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(body),
-      ],
-    ),
-  );
+  Widget _section(String title, String body, IconData icon, Color color) {
+    final palette = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            color.withValues(alpha: .06),
+            palette.surface,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: .20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 17, color: color),
+                const SizedBox(width: 7),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(body, style: const TextStyle(height: 1.4)),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/app_theme.dart';
 import '../../controllers/finance_controller.dart';
 import '../../models/finance_data.dart';
 import '../../services/organization_logo_service.dart';
@@ -18,39 +19,85 @@ class OrganizationSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final organization = data.settings.organization;
+    final palette = context.appColors;
     Future<void> save(OrganizationModel value) => ref
         .read(financeControllerProvider.notifier)
         .mutate((current) => ReferenceDataService.adaptContext(current, value));
-    return Surface(
+    return SectionCard(
+      title: 'Identité du profil',
+      subtitle: 'Logo et nom repris dans les rapports PDF.',
+      icon: Icons.business_center_outlined,
+      accent: const Color(0xFF2F6B7A),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Identité et usage du profil',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          if (organization.logoBase64.isNotEmpty)
-            Image.memory(
-              base64Decode(organization.logoBase64),
-              width: 96,
-              height: 96,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(Icons.business, size: 64),
-            ),
-          Text(
-            '${organization.kind.label} · ${organization.name.isEmpty ? 'Nom à préciser' : organization.name}',
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Le logo et l’identité sont conservés dans le profil et repris dans les rapports PDF. Les catégories dépendent du contexte ; les anciennes écritures ne sont jamais renommées.',
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              OutlinedButton(
+              if (organization.logoBase64.isNotEmpty)
+                Container(
+                  width: 76,
+                  height: 76,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: palette.fill,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: palette.line),
+                  ),
+                  child: Image.memory(
+                    base64Decode(organization.logoBase64),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) =>
+                        Icon(Icons.business, size: 44, color: palette.primary),
+                  ),
+                )
+              else
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: palette.primary.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    organization.professional
+                        ? Icons.business_center_outlined
+                        : Icons.person_outline,
+                    color: palette.primary,
+                    size: 28,
+                  ),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      organization.name.isEmpty
+                          ? 'Nom à préciser'
+                          : organization.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      organization.registration.isEmpty
+                          ? '${organization.kind.label} · sans identifiant fiscal'
+                          : '${organization.kind.label} · ${organization.registration}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: palette.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
                 onPressed: () => showRecordEditor(
                   context,
                   title: 'Identité du profil',
@@ -109,7 +156,8 @@ class OrganizationSettings extends ConsumerWidget {
                     );
                   },
                 ),
-                child: const Text('Modifier l’identité / le contexte'),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Identité / contexte'),
               ),
               OutlinedButton.icon(
                 onPressed: () => perform(context, () async {
@@ -123,8 +171,8 @@ class OrganizationSettings extends ConsumerWidget {
                     );
                   }
                 }),
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('Importer mon logo'),
+                icon: const Icon(Icons.image_outlined, size: 18),
+                label: const Text('Importer un logo'),
               ),
               if (organization.logoBase64.isNotEmpty)
                 TextButton(

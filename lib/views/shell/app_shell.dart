@@ -280,7 +280,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ),
     child: Row(
       children: [
-        const PrinvestaLogo(markSize: 36, textSize: 20),
+        const PrinvestaLogo(markSize: 35, textSize: 20),
         const SizedBox(width: 24),
         for (final item in primaryDestinations) ...[
           _topNavItem(context, path, item),
@@ -308,9 +308,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     return GestureDetector(
       onSecondaryTap: () => showContextHelp(context, item.path),
       onLongPress: () => showContextHelp(context, item.path),
-      child: Tooltip(
-        waitDuration: const Duration(seconds: 15),
-        message: helpFor(item.path).purpose,
+      child: helpTooltip(
+        context,
+        item.path,
+        label: item.label,
         child: TextButton.icon(
           onPressed: () => context.go(item.path),
           icon: Icon(item.icon, size: 19),
@@ -588,9 +589,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       return GestureDetector(
         onSecondaryTap: () => showContextHelp(context, destination.path),
         onLongPress: () => showContextHelp(context, destination.path),
-        child: Tooltip(
-          waitDuration: const Duration(seconds: 15),
-          message: '${destination.label}\n${helpFor(destination.path).purpose}',
+        child: helpTooltip(
+          context,
+          destination.path,
+          label: destination.label,
           child: Material(
             color: selected
                 ? palette.primary.withValues(
@@ -619,9 +621,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     return GestureDetector(
       onSecondaryTap: () => showContextHelp(context, destination.path),
       onLongPress: () => showContextHelp(context, destination.path),
-      child: Tooltip(
-        waitDuration: const Duration(seconds: 15),
-        message: helpFor(destination.path).purpose,
+      child: helpTooltip(
+        context,
+        destination.path,
+        label: destination.label,
         child: ListTile(
           selected: selected,
           selectedTileColor: palette.primary.withValues(

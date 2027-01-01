@@ -99,8 +99,45 @@ class AppearanceDialog extends ConsumerWidget {
                     const SizedBox(height: 24),
                     const _SectionTitle(
                       'Palette',
-                      'Une identité de couleur pour toute l’application. Le mode clair et le mode sombre sont fournis ensemble.',
+                      'Quatre univers travaillés clair/sombre, plus votre palette personnalisée.',
                     ),
+                    if (!curatedThemePresets.contains(
+                      preferences.themePreset,
+                    )) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            palette.secondary.withValues(alpha: .10),
+                            palette.surface,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: palette.secondary.withValues(alpha: .28),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 17,
+                              color: palette.secondary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Palette enregistrée : ${preferences.themePreset.label} — conservée jusqu’à un nouveau choix.',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     LayoutBuilder(
                       builder: (context, constraints) {
@@ -116,13 +153,12 @@ class AppearanceDialog extends ConsumerWidget {
                           spacing: 10,
                           runSpacing: 10,
                           children: [
-                            for (final preset in AppThemePreset.values)
+                            for (final preset in curatedThemePresets)
                               _PresetCard(
                                 width: width,
                                 preset: preset,
                                 preferences: preferences,
                                 selected: preferences.themePreset == preset,
-                                swatches: _presetSwatches(preset, preferences),
                                 onTap: () => ref
                                     .read(appPreferencesProvider.notifier)
                                     .setThemePreset(preset),
@@ -331,7 +367,6 @@ class _PresetCard extends StatelessWidget {
     required this.preset,
     required this.preferences,
     required this.selected,
-    required this.swatches,
     required this.onTap,
   });
 
@@ -339,12 +374,24 @@ class _PresetCard extends StatelessWidget {
   final AppThemePreset preset;
   final AppPreferences preferences;
   final bool selected;
-  final List<Color> swatches;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.appColors;
+    final light = buildTheme(
+      preset: preset,
+      customPrimary: preferences.customPrimary,
+      customAccent: preferences.customAccent,
+      customBackground: preferences.customBackground,
+    ).extension<AppPalette>()!;
+    final dark = buildTheme(
+      brightness: Brightness.dark,
+      preset: preset,
+      customPrimary: preferences.customPrimary,
+      customAccent: preferences.customAccent,
+      customBackground: preferences.customBackground,
+    ).extension<AppPalette>()!;
     return SizedBox(
       width: width,
       child: Material(
@@ -366,36 +413,30 @@ class _PresetCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Theme(
-                  data: buildTheme(
-                    preset: preset,
-                    customPrimary: preferences.customPrimary,
-                    customAccent: preferences.customAccent,
-                    customBackground: preferences.customBackground,
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.only(bottom: 14),
-                    child: PrinvestaMark(size: 48),
-                  ),
-                ),
                 Row(
                   children: [
-                    for (final color in swatches)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: palette.ink.withValues(alpha: .12),
-                            ),
-                          ),
+                    Expanded(
+                      child: _MiniPalette(palette: light, label: 'Clair'),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _MiniPalette(palette: dark, label: 'Sombre'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        preset.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: palette.ink,
                         ),
                       ),
-                    const Spacer(),
+                    ),
                     if (selected)
                       Icon(
                         Icons.check_circle,
@@ -403,15 +444,6 @@ class _PresetCard extends StatelessWidget {
                         color: palette.primary,
                       ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  preset.label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: palette.ink,
-                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -427,6 +459,80 @@ class _PresetCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MiniPalette extends StatelessWidget {
+  const _MiniPalette({required this.palette, required this.label});
+  final AppPalette palette;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 52,
+    padding: const EdgeInsets.all(7),
+    decoration: BoxDecoration(
+      color: palette.background,
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: palette.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: palette.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: palette.secondary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 8,
+                fontWeight: FontWeight.w600,
+                color: palette.muted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: palette.line),
+            ),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: FractionallySizedBox(
+              widthFactor: .55,
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.ink.withValues(alpha: .28),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _LayoutCard extends StatelessWidget {
@@ -600,7 +706,7 @@ class _CustomPalette extends StatelessWidget {
         const SizedBox(height: 12),
         const Align(
           alignment: Alignment.centerLeft,
-          child: PrinvestaLogo(markSize: 56, textSize: 26),
+          child: PrinvestaLogo(markSize: 42, textSize: 22),
         ),
         const SizedBox(height: 16),
         _ColorRow(
@@ -914,16 +1020,6 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
       Slider(value: value, max: max, onChanged: onChanged),
     ],
   );
-}
-
-List<Color> _presetSwatches(AppThemePreset preset, AppPreferences preferences) {
-  final palette = buildTheme(
-    preset: preset,
-    customPrimary: preferences.customPrimary,
-    customAccent: preferences.customAccent,
-    customBackground: preferences.customBackground,
-  ).extension<AppPalette>()!;
-  return [palette.primary, palette.secondary, palette.background];
 }
 
 String _hex(Color color) =>

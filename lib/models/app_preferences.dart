@@ -10,10 +10,10 @@ enum NavigationLayout {
 }
 
 enum AppThemePreset {
-  classic('Pro', 'Ardoise, bleu discret et fond gris doux.'),
-  afro('Afro · Indigo', 'Indigo tissé, or et fond lin.'),
-  afroTerre('Afro · Terre', 'Terre cuite, cuivre et argile douce.'),
-  afroForet('Afro · Forêt', 'Vert profond, or et fond sauge.'),
+  classic('Pro', 'Ardoise douce, cuivre et papier pierre.'),
+  afro('Afro · Indigo', 'Indigo profond, or et lin naturel.'),
+  afroTerre('Afro · Terre', 'Terre cuite, argile et vert sauge.'),
+  afroForet('Afro · Forêt', 'Vert profond, or doux et sauge.'),
   afroSavane('Afro · Savane', 'Ocre, bordeaux et sable mat.'),
   afroOcean('Afro · Océan', 'Bleu pétrole, corail et brume bleutée.'),
   tech('Tech', 'Graphite, cyan et violet, dense et précis.'),
@@ -24,6 +24,17 @@ enum AppThemePreset {
   final String label;
   final String description;
 }
+
+/// Palettes mises en avant dans le sélecteur : quatre univers travaillés
+/// clair/sombre, plus la palette personnalisée. Les anciennes palettes restent
+/// lisibles et appliquées aux préférences déjà enregistrées.
+const curatedThemePresets = <AppThemePreset>[
+  AppThemePreset.classic,
+  AppThemePreset.afro,
+  AppThemePreset.afroTerre,
+  AppThemePreset.afroForet,
+  AppThemePreset.custom,
+];
 
 enum AppMotif {
   none('Sans motif'),
@@ -75,6 +86,7 @@ class AppPreferences {
     this.motif = AppMotif.none,
     this.motifIntensity = .35,
     this.interfaceScale = InterfaceScale.automatic,
+    this.onboardingSeen = false,
   });
 
   final ThemeMode themeMode;
@@ -87,6 +99,7 @@ class AppPreferences {
   final AppMotif motif;
   final double motifIntensity;
   final InterfaceScale interfaceScale;
+  final bool onboardingSeen;
 
   Color get customPrimaryColor => Color(customPrimary);
   Color get customAccentColor => Color(customAccent);
@@ -104,6 +117,7 @@ class AppPreferences {
     AppMotif? motif,
     double? motifIntensity,
     InterfaceScale? interfaceScale,
+    bool? onboardingSeen,
   }) => AppPreferences(
     themeMode: themeMode ?? this.themeMode,
     navigationLayout: navigationLayout ?? this.navigationLayout,
@@ -117,6 +131,7 @@ class AppPreferences {
     motif: motif ?? this.motif,
     motifIntensity: (motifIntensity ?? this.motifIntensity).clamp(0, 1),
     interfaceScale: interfaceScale ?? this.interfaceScale,
+    onboardingSeen: onboardingSeen ?? this.onboardingSeen,
   );
 
   Map<String, dynamic> toJson() => {
@@ -130,6 +145,7 @@ class AppPreferences {
     'motif': motif.name,
     'motifIntensity': motifIntensity,
     'interfaceScale': interfaceScale.name,
+    'onboardingSeen': onboardingSeen,
   };
 
   factory AppPreferences.fromJson(Map<String, dynamic> j) => AppPreferences(
@@ -158,5 +174,6 @@ class AppPreferences {
       (value) => value.name == j['interfaceScale'],
       orElse: () => InterfaceScale.automatic,
     ),
+    onboardingSeen: (j['onboardingSeen'] as bool?) ?? false,
   );
 }

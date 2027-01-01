@@ -155,4 +155,20 @@ void main() {
     expect(palette!.ink.computeLuminance(), greaterThan(.5));
     expect(theme.colorScheme.primary.computeLuminance(), greaterThan(.08));
   });
+
+  test('le thème clair Pro est chaleureux et laisse le guide se souvenir', () {
+    expect(curatedThemePresets, hasLength(5));
+    final light = buildTheme(
+      brightness: Brightness.light,
+      preset: AppThemePreset.classic,
+    ).extension<AppPalette>()!;
+    expect(light.surface, isNot(Colors.white));
+    expect(light.background, isNot(AppColors.background));
+    expect(light.ink.computeLuminance(), lessThan(.1));
+
+    const preferences = AppPreferences(onboardingSeen: true);
+    final restored = AppPreferences.fromJson(preferences.toJson());
+    expect(restored.onboardingSeen, isTrue);
+    expect(AppPreferences.fromJson(const {}).onboardingSeen, isFalse);
+  });
 }
