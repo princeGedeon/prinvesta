@@ -1,6 +1,14 @@
 # Guide d’utilisation
 
-## Nouveautés de la version 0.2.4
+## Nouveautés de la version 0.2.5
+
+- **guide d’accueil clarifié** : chaque outil a son rôle avec des exemples
+  concrets (dépense déjà payée → Journal, date ou rappel → Planification,
+  loyer ou abonnement → Charges fixes, plafond mensuel → Budget) et une astuce
+  pour lier un paiement à sa fiche ;
+- **libellés d’aide simplifiés** dans Journal, Planification et Charges fixes ;
+
+Fonctionnalités apportées en 0.2.4, toujours disponibles :
 
 - **guide d’accueil** au premier lancement, en quatre écrans courts, ignorable
   avec « Passer » ;
@@ -24,11 +32,21 @@
 ## Guide d’accueil au premier lancement
 
 Au tout premier démarrage, Prinvesta affiche un guide en quatre écrans : bienvenue,
-saisie du réel (comptes et journal), différence entre budget, planification et
-charges fixes, puis protection et partage (pièces, rapports, sauvegarde
-`.prinvesta`). Utilisez **Suivant** pour avancer, **Commencer** pour terminer ou
-**Passer** pour aller directement à l’application. Le guide n’est plus affiché
-ensuite ; rétablir l’apparence ne le réactive pas.
+saisie du réel (comptes et journal), choix de l’outil selon le besoin, puis
+protection et partage (pièces, rapports, sauvegarde `.prinvesta`).
+
+L’écran « Prévoyez sans confondre » répond simplement à la question « où mettre
+cette dépense ? » :
+
+- **déjà payée aujourd’hui** → Journal ;
+- **besoin d’une date ou d’un rappel** → Planification ;
+- **loyer ou abonnement mensuel** → Charges fixes (créez la fiche, puis liez
+  chaque paiement depuis Journal) ;
+- **plafond du mois** → Budget.
+
+Utilisez **Suivant** pour avancer, **Commencer** pour terminer ou **Passer**
+pour aller directement à l’application. Le guide n’est plus affiché ensuite ;
+rétablir l’apparence ne le réactive pas.
 
 ## Choisir Personnel ou Entreprise
 

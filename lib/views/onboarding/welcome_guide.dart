@@ -10,13 +10,13 @@ class _GuidePage {
     required this.text,
     required this.icon,
     required this.color,
-    this.badges = const [],
+    this.rows = const [],
   });
 
   final String title, text;
   final IconData icon;
   final Color color;
-  final List<({String label, IconData icon})> badges;
+  final List<({String need, String tool, IconData icon, Color color})> rows;
 }
 
 const _guidePages = <_GuidePage>[
@@ -34,13 +34,34 @@ const _guidePages = <_GuidePage>[
   ),
   _GuidePage(
     title: 'Prévoyez sans confondre',
-    text: 'Trois outils complémentaires, chacun avec son rôle et sa couleur.',
+    text: 'Une dépense déjà payée se note dans Journal. Pour le reste, choisissez selon votre besoin.',
     icon: Icons.event_repeat_outlined,
     color: Color(0xFF7C5CC4),
-    badges: [
-      (label: 'Budget = plafond', icon: Icons.donut_large_outlined),
-      (label: 'Planification = date', icon: Icons.event_repeat_outlined),
-      (label: 'Charges fixes = engagement', icon: Icons.home_work_outlined),
+    rows: [
+      (
+        need: 'Je paie aujourd’hui',
+        tool: 'Journal',
+        icon: Icons.receipt_long_outlined,
+        color: Color(0xFFAE7416),
+      ),
+      (
+        need: 'Je veux une date ou un rappel',
+        tool: 'Planification',
+        icon: Icons.event_repeat_outlined,
+        color: Color(0xFF7C5CC4),
+      ),
+      (
+        need: 'Loyer ou abonnement mensuel',
+        tool: 'Charges fixes',
+        icon: Icons.home_work_outlined,
+        color: Color(0xFFD97706),
+      ),
+      (
+        need: 'Je fixe un plafond du mois',
+        tool: 'Budget',
+        icon: Icons.donut_large_outlined,
+        color: Color(0xFF0E7490),
+      ),
     ],
   ),
   _GuidePage(
@@ -194,9 +215,12 @@ class _GuidePageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.appColors;
-    final accent = Theme.of(context).brightness == Brightness.dark
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark
         ? Color.lerp(page.color, Colors.white, .34)!
         : page.color;
+    Color rowColor(Color color) =>
+        dark ? Color.lerp(color, Colors.white, .3)! : color;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -238,42 +262,84 @@ class _GuidePageView extends StatelessWidget {
                   color: palette.muted,
                 ),
               ),
-              if (page.badges.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final badge in page.badges)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: palette.line),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(badge.icon, size: 16, color: accent),
-                            const SizedBox(width: 7),
-                            Flexible(
-                              child: Text(
-                                badge.label,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+              if (page.rows.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 430),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: palette.line),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: .10),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, row) in page.rows.indexed) ...[
+                        if (i > 0) Divider(height: 1, color: palette.line),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: rowColor(row.color)
+                                      .withValues(alpha: .14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  row.icon,
+                                  size: 18,
+                                  color: rowColor(row.color),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      row.need,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      row.tool,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: rowColor(row.color),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Astuce : créez la fiche, puis liez chaque paiement depuis Journal.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: palette.muted),
                 ),
               ],
               const SizedBox(height: 8),

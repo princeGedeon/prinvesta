@@ -33,8 +33,17 @@ void main() {
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
     expect(find.text('Prévoyez sans confondre'), findsOneWidget);
-    expect(find.text('Planification = date'), findsOneWidget);
-    expect(find.text('Charges fixes = engagement'), findsOneWidget);
+    expect(find.text('Je paie aujourd’hui'), findsOneWidget);
+    expect(find.text('Journal'), findsOneWidget);
+    expect(find.text('Planification'), findsOneWidget);
+    expect(find.text('Charges fixes'), findsOneWidget);
+    expect(find.text('Budget'), findsOneWidget);
+    expect(
+      find.text(
+        'Astuce : créez la fiche, puis liez chaque paiement depuis Journal.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
     expect(find.text('Protégez et partagez'), findsOneWidget);

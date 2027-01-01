@@ -18,7 +18,7 @@ class CommitmentsView extends ConsumerWidget {
   const CommitmentsView({required this.type, super.key});
   final CommitmentType type;
   String get description => switch (type) {
-    CommitmentType.fixedCharge => 'Factures et obligations : échéances réelles, paiements et montants encore à réserver.',
+    CommitmentType.fixedCharge => 'Suivez un engagement régulier (loyer, abonnement, assurance) et ses paiements associés. Chaque paiement réel se note dans Journal en liant sa fiche.',
     CommitmentType.savingsGoal =>
       'Une destination, un montant et une date pour votre épargne.',
     CommitmentType.tontine => 'Vos cycles, cotisations et réceptions. Une réception n’est pas un revenu ordinaire.',

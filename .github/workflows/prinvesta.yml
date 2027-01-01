@@ -352,11 +352,13 @@ jobs:
         run: |
           set -euo pipefail
           cat > release-notes.md <<'EOF'
-          ## Prinvesta 0.2.4
+          ## Prinvesta 0.2.5
 
           Builds Windows et Linux vérifiés par le runner.
 
-          Nouveautés : catégories personnalisables par profil (Personnel et
+          Nouveautés : guide d’accueil clarifié pour choisir entre Journal,
+          Planification, Charges fixes et Budget avec exemples et astuce de
+          liaison, catégories personnalisables par profil (Personnel et
           Entreprise), icônes et couleurs au choix, distinction claire entre
           Planification et Charges fixes, logos plus sobres et signature
           automatisée lorsque les secrets du dépôt sont configurés.
@@ -420,7 +422,11 @@ jobs:
 
           Builds générés automatiquement par GitHub Actions.
 
-          Nouveautés 0.2.4 :
+          Nouveautés 0.2.5 :
+          - guide d’accueil clarifié : où ranger une dépense (Journal,
+            Planification, Charges fixes ou Budget) avec exemples concrets et
+            astuce pour lier un paiement à sa fiche ;
+          - libellés simplifiés dans Journal, Planification et Charges fixes ;
           - guide d’accueil au premier lancement, en quatre écrans courts ;
           - paramètres réorganisés en blocs colorés avec résumés concis ;
           - quatre palettes clair/sombre retravaillées (Pro, Afro · Indigo,

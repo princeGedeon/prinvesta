@@ -101,14 +101,14 @@ const helpTopics = <String, HelpTopic>{
   ),
   '/planning': HelpTopic(
     'Planification : quand faut-il agir ?',
-    'Prévoir une opération datée, unique ou mensuelle, sans la compter immédiatement comme réalisée.',
+    'Prévoir une opération future datée ou mensuelle, avec rappel si besoin.',
     'Loyer ou salaire prévu chaque mois : indiquez la catégorie, le compte, le montant, la date et le mode de traitement.',
     'Manuel : vous comptabilisez quand c’est réalisé.\nAutomatique : Prinvesta crée l’écriture due, pas un paiement bancaire.\nNotification seulement : aucun ajout automatique au journal.\n\nAndroid/macOS : notifications système sous réserve des permissions. Windows/Linux : rappels dans l’application. Pas de relance quotidienne garantie jusqu’au règlement.',
     '1. Créez une planification.\n2. Choisissez une récurrence et une fin si nécessaire.\n3. Activez les rappels dans Paramètres.\n4. Vérifiez le Journal avant de comptabiliser manuellement.\n5. Désactivez la planification pour arrêter les prochaines échéances.',
   ),
   '/commitments/fixedCharge': HelpTopic(
     'Charges fixes : vos engagements récurrents',
-    'Décrire une charge régulière : loyer, abonnement, assurance ou frais de fonctionnement. Une fiche permet de suivre les échéances et les paiements associés.',
+    'Suivre un engagement régulier (loyer, abonnement) et ses paiements liés.',
     'Loyer : 500 EUR par mois. La fiche décrit l’engagement ; le paiement du mois est noté dans le Journal et lié à cette fiche.',
     'Fiche = engagement et suivi. Budget = plafond du mois. Journal = paiement réel. Planification = écriture prévue. Évitez de comptabiliser le même paiement à la fois manuellement et par une planification non associée.',
     '1. Créez la fiche.\n2. Précisez montant et fréquence.\n3. Enregistrez les paiements avec le lien vers la fiche.\n4. Consultez le reste à financer et les rappels.\n5. Désactivez au lieu de supprimer si la fiche a un historique.',

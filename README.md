@@ -4,7 +4,7 @@ Finances privées, hors cloud : budgets, comptes multi-devises, journal,
 planification, pièces justificatives et rapports pour les particuliers comme
 pour les entreprises. Application Flutter pour Windows, macOS, Linux et Android.
 
-Version actuelle : **0.2.4**.
+Version actuelle : **0.2.5**.
 
 [**Télécharger Prinvesta**](https://princegedeon.github.io/prinvesta/) ·
 [Dernière release](https://github.com/princeGedeon/prinvesta/releases/latest) ·
@@ -21,8 +21,10 @@ Version actuelle : **0.2.4**.
   et couleur modifiables pour Personnel comme pour Entreprise ; les catégories
   archivées restent consultables.
 - **Guide d’accueil au premier lancement** : quatre écrans courts expliquent
-  l’essentiel (comptes, journal, budget, planification, pièces et rapports),
-  puis l’application démarre. Il reste ignorable avec « Passer ».
+  l’essentiel (comptes, journal, budget, planification, pièces et rapports) et
+  où ranger une dépense — Journal si elle est payée, Planification pour une
+  date ou un rappel, Charges fixes pour un loyer ou un abonnement à suivre,
+  Budget pour un plafond mensuel. Il reste ignorable avec « Passer ».
 - **Pièces et justificatifs** : factures, reçus, contrats ou tout fichier local
   (5 Mo max par fichier, 20 Mo par profil), reliés au journal, aux fiches ou
   aux planifications, recherchables et exportables en copie.
@@ -57,10 +59,10 @@ Version actuelle : **0.2.4**.
 
 | Plateforme | Fichier |
 | --- | --- |
-| Windows | `Prinvesta-Setup-0.2.4.exe` ou `Prinvesta-0.2.4-x64.msix` |
-| macOS | `Prinvesta-0.2.4-macos-*.dmg` (universel, arm64 ou x64 selon la détection du runner) |
-| Linux | `Prinvesta-0.2.4-linux-x64.tar.gz` |
-| Android | `Prinvesta-0.2.4.apk` |
+| Windows | `Prinvesta-Setup-0.2.5.exe` ou `Prinvesta-0.2.5-x64.msix` |
+| macOS | `Prinvesta-0.2.5-macos-*.dmg` (universel, arm64 ou x64 selon la détection du runner) |
+| Linux | `Prinvesta-0.2.5-linux-x64.tar.gz` |
+| Android | `Prinvesta-0.2.5.apk` |
 
 Les boutons de la [page officielle](https://princegedeon.github.io/prinvesta/)
 pointent automatiquement vers la dernière release GitHub. Le runner tente une
@@ -92,14 +94,14 @@ flutter build apk --release
 flutter build linux --release
 flutter build macos --release
 
-./tool/package_windows.ps1 -Version 0.2.4
-bash tool/package_linux.sh 0.2.4
-bash tool/package_macos.sh 0.2.4
+./tool/package_windows.ps1 -Version 0.2.5
+bash tool/package_linux.sh 0.2.5
+bash tool/package_macos.sh 0.2.5
 ```
 
 La CI GitHub Actions construit Windows, Linux, macOS et Android, puis publie
 les paquets dans une release sur un tag `v*`. Le tag doit correspondre à la
-version de `pubspec.yaml` (par exemple `v0.2.4` pour `0.2.4+5`).
+version de `pubspec.yaml` (par exemple `v0.2.5` pour `0.2.5+6`).
 
 ## Auteur
 

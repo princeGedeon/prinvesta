@@ -445,7 +445,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                   key: ValueKey('contract-$_categoryId-$_commitmentId'),
                   initialValue: _commitmentId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Fiche liée'),
+                  decoration: InputDecoration(
+                    labelText: 'Fiche liée',
+                    helperText: category.type == OperationType.expense
+                        ? 'Reliez le paiement pour suivre la charge ou l’engagement.'
+                        : null,
+                  ),
                   items: contracts
                       .map(
                         (c) => DropdownMenuItem(

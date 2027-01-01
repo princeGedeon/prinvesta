@@ -28,7 +28,7 @@ class PlanningView extends ConsumerWidget {
         children: [
           PageHeading(
             'Planification',
-            'Prévoyez une date, un montant et un compte, puis choisissez un traitement manuel, automatique ou par notification.',
+            'Pour une dépense ou une recette à venir : fixez la date, le montant et le compte, puis choisissez manuel, automatique ou notification. Une dépense déjà payée se note dans Journal.',
             action: Wrap(
               spacing: 10,
               runSpacing: 10,
