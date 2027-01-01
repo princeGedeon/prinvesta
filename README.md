@@ -103,6 +103,13 @@ La CI GitHub Actions construit Windows, Linux, macOS et Android, puis publie
 les paquets dans une release sur un tag `v*`. Le tag doit correspondre à la
 version de `pubspec.yaml` (par exemple `v0.2.5` pour `0.2.5+6`).
 
+## Ressources de démarrage
+
+- [Guide cookiecutter Flutter + Riverpod](docs/FLUTTER_RIVERPOD_COOKIECUTTER.md)
+- [Prompt de base pour un nouveau projet](docs/FLUTTER_RIVERPOD_PROMPT_BASE.md)
+- Kit externe réutilisable : `C:\Users\HP\Desktop\jeho\_templates\flutter-riverpod-cookiecutter`
+- Skill OpenCode globale : `flutter-riverpod-cookiecutter`
+
 ## Auteur
 
 Prince Gedeon GUEDJE.
